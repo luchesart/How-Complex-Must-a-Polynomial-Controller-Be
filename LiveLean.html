@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PrimeGain · Проверки в Live Lean</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#182e40;font:16px/1.5 Inter,Arial,sans-serif}
+main,header>div{max-width:1070px;margin:auto;padding:0 24px}header{background:#102f40;color:#fff;border-bottom:4px solid #259c92}
+header>div{padding-top:30px;padding-bottom:30px}h1{font:normal clamp(31px,4vw,47px)/1.15 Georgia,serif;margin:12px 0}
+.subtitle{display:block;color:#a6e2d5;font:normal clamp(18px,2.1vw,25px)/1.25 Georgia,serif;margin-top:8px}h2{font-size:21px;line-height:1.26;margin:7px 0 11px}p{margin:0}header p{max-width:815px;color:#dcf0f3}
+.meta,.ref{font-size:13px;font-weight:650;letter-spacing:.045em;color:#00736c}header .meta{color:#8edbce}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:22px 0}
+.intro a{font-weight:bold;color:#006c68;text-underline-offset:4px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+article{min-width:0;background:white;display:flex;flex-direction:column;padding:23px;border:1px solid #d5dfe2;border-radius:12px}
+.math{font:normal 23px/1.4 Georgia,serif;color:#006e68;margin:0 0 10px}
+.math sub{font-size:.72em;line-height:0}article p{color:#425968;margin-bottom:20px;flex:1}
+.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.run,button{display:inline-block;font:600 14px/1.4 Inter,Arial,sans-serif;padding:11px 15px;cursor:pointer;border:0;border-radius:6px;text-decoration:none}
+.run{background:#006b64;color:white}.run:hover{background:#004e49}button{background:#eaf1f3;color:#193e4c}
+button:hover{background:#dae6e9}:focus-visible{outline:3px solid #d39330;outline-offset:3px}
+section{margin:21px 0 32px;padding:20px 24px;border-left:4px solid #007b74;background:#e6eff1}section p{max-width:890px}
+code{font:14px/1.5 'IBM Plex Mono',monospace}textarea{width:100%;margin:16px 0 4px;display:block;font:14px/1.5 'IBM Plex Mono',monospace;color:#e3edef;background:#142e40;border-radius:6px;border:0;padding:13px;resize:vertical;min-height:180px;white-space:pre}
+.experiment{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#f1f6f7;padding:12px 14px;border:1px solid #d5e4e6;border-radius:6px;margin:0 0 17px;font-size:15px}.experiment output{flex-basis:100%;font-weight:600;color:#005750}
+.experiment select{font:inherit;padding:5px;border:1px solid #8eacb4;border-radius:4px;background:white;color:#182e40;margin-left:4px}
+.experiment select:disabled{opacity:.55}
+.experiment details{width:100%}.experiment summary{cursor:pointer;color:#006962;font-weight:600}.explain{margin-top:8px;max-height:300px;overflow:auto;line-height:1.55}.explain div{padding-top:6px}.explain ul{margin:4px 0;padding-left:22px;font-size:14px}
+article.expanded,#Reversal{grid-column:1/-1}small{color:#455c68;display:block;margin:12px 0}article.expanded p{flex:0 1 auto}
+[hidden]{display:none!important}.editrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}main,header>div{padding-left:16px;padding-right:16px}article{padding:18px}.intro{gap:7px;font-size:15px}.actions{gap:8px}.run,button{padding:10px 12px}textarea{font-size:16px}section{padding:14px}header>div{padding-top:22px;padding-bottom:22px}}
+
+header .sitebar{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;line-height:1.55;margin-top:18px}
+header .sitebar a{color:#aff2e1;text-underline-offset:4px}
+header .sitebar a:hover,header .sitebar a:focus-visible{color:white}
+header .sitebar a[hidden]{display:none}
+</style></head>
+<body><header><div><div class="meta">L. TOMOV &nbsp; / &nbsp; PRIMEGAIN</div>
+<h1 lang="en">How Complex Must a Polynomial Controller Be?<span class="subtitle">A Sharp Doubly Logarithmic Degree Threshold for a Growing Arithmetic System</span></h1>
+<p>Кой регулатор е по-добър? Сравнението зависи от това кои редове използваме и дали допускаме константа, полином или рационална функция.</p>
+
+<nav class="sitebar" aria-label="Свързани материали">
+ <a href="./index.html" hreflang="en">← Карта на доказателствата (EN)</a>
+ <a href="./PrimeGain_Live.zip" download>Изтегли проекта за Lean ↓</a>
+ <a href="./index.html#/compare/5/8" hreflang="en">Сравнение на редовете (EN)</a>
+ <a data-zenodo target="_blank" rel="noopener noreferrer" hidden>Прочети препринта в Zenodo ↗</a>
+</nav>
+</div></header>
+<main><div class="intro"><strong>Девет проверки с Mathlib</strong>
+<a class="quick" target="_blank" rel="noopener noreferrer" href="https://live.lean-lang.org/#project=MathlibDemo&amp;code=import%20Mathlib.Tactic.NormNum%0A%0Adef%20gain%20%28t%20%3A%20%E2%84%9A%29%20%3A%3D%20%2824-8%2At%29%2F17%0A%23eval%20%5B1%2C3%2F2%2C2%5D.map%20fun%20t%20%3D%3E%201-t%2Again%20t%0Aexample%20%3A%201-%283%2F2%29%2Again%20%283%2F2%29%20%3D%20-1%2F17%20%3A%3D%20by%20norm_num%20%5Bgain%5D">Бърза проба с помпата ↗</a></div>
+<p style="margin-bottom:20px">Изберете стойности или редактирайте кода. Отворете примера в Live Lean и вижте резултатите в <b>All Messages</b>. За да проследите доказателството, поставете курсора върху отделните стъпки.</p>
+<div class="grid"><article id="Reversal"><div class="ref">Следствие 17</div><h2>Кога се обръща предимството?</h2><div class="math">R<sub>d</sub> = Δ<sub>d</sub><sup>←</sup> / Δ<sub>d</sub></div><p>Делим най-малката допълнителна енергия при сравнение с по-ранните редове на тази при сравнение в блока. При константно усилване границата на отношението е приблизително 3,55536 и блокът печели. При всяка фиксирана степен d ≥ 1 то клони към 0 и печели едностранното сравнение. Какво става, ако разрешим и деление на t?</p><div class="experiment" hidden>
+<label>Закон при X = 5 <select name="law"><option value="constant">Константа</option><option value="line">Права</option></select></label>
+<output class="ratio" aria-live="polite"></output>
+<label>Позиция в профила t <select name="point"></select></label>
+<output class="value" aria-live="polite"></output>
+<details><summary>Какво точно проверява Lean?</summary><div class="explain">При X = 5 четирите минимума са зададени в самостоятелния пример. Точното им извеждане от простите двойки е във файла ReversalFive.lean от пълния проект. Двата профила са 2t и g(t) = (−2t² + 8t − 2)/t. Менюто пресмята стойностите им в избрана точка. В Live Lean се изчислява g(t), доказват се рационалното тъждество, числените граници за отношението при d = 0 и обръщането на неравенствата при дадени граници на отношенията. В пълния проект са доказани и самите граници за редовете от прости числа. Фиксираният рационален закон постига точност O(1/X) в блока.</div></details>
+</div>
+<div class="actions"><a target="_blank" rel="noopener noreferrer" class="run" href="https://live.lean-lang.org/#project=MathlibDemo&amp;code=import%20Mathlib.Data.Complex.ExponentialBounds%0Aimport%20Mathlib.Tactic.FieldSimp%0Aimport%20Mathlib.Tactic.Linarith%0Aimport%20Mathlib.Tactic.Ring%0A%0A%2F-%20Corollary%2017.%20Divide%20the%20one-sided%20excess%20by%20the%20block%20excess.%0A%20%20%20The%20full%20project%20proves%20the%20two%20ratio%20limits%20for%20actual%20prime%20pairs.%0A%20%20%20Here%20we%20bound%20the%20limiting%20constant%2C%20deduce%20the%20reversal%20from%20the%20limits%0A%20%20%20and%20check%20a%20fixed%20rational%20gain%20for%20the%20block.%20-%2F%0Anamespace%20LossReversal%0Aopen%20Real%20Filter%20Topology%0A%0Anoncomputable%20def%20variance%20%3A%20%E2%84%9D%20%3A%3D%2031%2F3%20-%2012%2Alog%202%20-%204%2A%28log%202%29%5E2%0A%0Atheorem%20ratio_bounds%20%3A%0A%20%20%20%203.55536%20%3C%201%20%2F%20%283%2Avariance%29%20%E2%88%A7%201%20%2F%20%283%2Avariance%29%20%3C%203.55537%20%3A%3D%20by%0A%20%20have%20h%E2%82%81%20%3A%3D%20Real.log_two_gt_d9%0A%20%20have%20h%E2%82%82%20%3A%3D%20Real.log_two_lt_d9%0A%20%20have%20v%E2%82%81%20%3A%200.09375510%20%3C%20variance%20%3A%3D%20by%0A%20%20%20%20unfold%20variance%0A%20%20%20%20nlinarith%20only%20%5Bh%E2%82%81%2C%20h%E2%82%82%5D%0A%20%20have%20v%E2%82%82%20%3A%20variance%20%3C%200.09375512%20%3A%3D%20by%0A%20%20%20%20unfold%20variance%0A%20%20%20%20nlinarith%20only%20%5Bh%E2%82%81%2C%20h%E2%82%82%5D%0A%20%20have%20hp%20%3A%200%20%3C%203%2Avariance%20%3A%3D%20by%20linarith%0A%20%20rw%20%5Blt_div_iff%E2%82%80%20hp%2C%20div_lt_iff%E2%82%80%20hp%5D%0A%20%20constructor%20%3C%3B%3E%20linarith%0A%0A--%20r%E2%82%80%20denotes%20the%20ratio%20for%20constants%2C%20rd%20the%20ratio%20for%20a%20fixed%20degree%20d%20%E2%89%A5%201.%0Atheorem%20switch%20%28r%E2%82%80%20rd%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%9D%29%0A%20%20%20%20%28h%E2%82%80%20%3A%20Tendsto%20r%E2%82%80%20atTop%20%28%F0%9D%93%9D%20%281%20%2F%20%283%2Avariance%29%29%29%29%0A%20%20%20%20%28hd%20%3A%20Tendsto%20rd%20atTop%20%28%F0%9D%93%9D%200%29%29%20%3A%0A%20%20%20%20%E2%88%80%E1%B6%A0%20X%20in%20atTop%2C%201%20%3C%20r%E2%82%80%20X%20%E2%88%A7%20rd%20X%20%3C%201%20%3A%3D%0A%20%20%28h%E2%82%80.eventually%20%28lt_mem_nhds%20%28by%20linarith%20only%20%5Bratio_bounds.1%5D%20%3A%201%20%3C%201%20%2F%20%283%2Avariance%29%29%29%29.and%0A%20%20%20%20%28hd.eventually%20%28gt_mem_nhds%20%28zero_lt_one%20%3A%20%280%3A%E2%84%9D%29%20%3C%201%29%29%29%0A%0A--%20X%20%3D%205.%20The%20full%20project%20proves%20the%20four%20exact%20minima%20in%20five_reversal_values.%0A--%20Here%20the%20same%20fractions%20are%20inputs.%20Switching%20from%20degree%200%20to%201%20reverses%20the%20order.%0Ainductive%20Law%20where%0A%20%20%7C%20constant%0A%20%20%7C%20line%0A%0Adef%20ratioAtFive%20%3A%20Law%20%E2%86%92%20%E2%84%9A%0A%20%20%7C%20.constant%20%3D%3E%20%281786%2F49489%29%20%2F%20%281717%2F49489%29%0A%20%20%7C%20.line%20%3D%3E%20%289%2F1717%29%20%2F%20%2825%2F1717%29%0A%0Aexample%20%3A%201%20%3C%20ratioAtFive%20.constant%20%E2%88%A7%20ratioAtFive%20.line%20%3C%201%20%3A%3D%20by%0A%20%20norm_num%20%5BratioAtFive%5D%0A%0A%23eval%20ratioAtFive%20.constant%20%20%20--%201786%2F1717.%20Try%20.line%20for%209%2F25.%0A%0A--%20The%20reciprocal%20term%20is%20exact%20if%20a%20division%20by%20t%20is%20allowed.%0Atheorem%20rational_form%20%7Bt%20%3A%20%E2%84%9D%7D%20%28ht%20%3A%201%20%E2%89%A4%20t%29%20%3A%0A%20%20%20%20%28-2%2At%5E2%2B8%2At-2%29%2Ft%20%3D%208-2%2At-2%2Ft%20%3A%3D%20by%0A%20%20have%20h%20%3A%20t%20%E2%89%A0%200%20%3A%3D%20by%20linarith%0A%20%20field_simp%0A%20%20ring%0A%0Adef%20gain%20%28t%20%3A%20%E2%84%9A%29%20%3A%20%E2%84%9A%20%3A%3D%20%28-2%2At%5E2%2B8%2At-2%29%2Ft%0A%23eval%20gain%20%283%2F2%29%20%20%20--%2011%2F3.%20Try%201%20or%202.%0A%23print%20axioms%20ratio_bounds%0A%23print%20axioms%20switch%0Aend%20LossReversal%0A">Отвори в Live Lean ↗</a><button type="button" class="toggle" hidden aria-expanded="false">Виж кода</button></div>
+<div class="editor" hidden><textarea rows="17" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Lean · Кога се обръща предимството?">import Mathlib.Data.Complex.ExponentialBounds
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/- Corollary 17. Divide the one-sided excess by the block excess.
+   The full project proves the two ratio limits for actual prime pairs.
+   Here we bound the limiting constant, deduce the reversal from the limits
+   and check a fixed rational gain for the block. -/
+namespace LossReversal
+open Real Filter Topology
+
+noncomputable def variance : ℝ := 31/3 - 12*log 2 - 4*(log 2)^2
+
+theorem ratio_bounds :
+    3.55536 &lt; 1 / (3*variance) ∧ 1 / (3*variance) &lt; 3.55537 := by
+  have h₁ := Real.log_two_gt_d9
+  have h₂ := Real.log_two_lt_d9
+  have v₁ : 0.09375510 &lt; variance := by
+    unfold variance
+    nlinarith only [h₁, h₂]
+  have v₂ : variance &lt; 0.09375512 := by
+    unfold variance
+    nlinarith only [h₁, h₂]
+  have hp : 0 &lt; 3*variance := by linarith
+  rw [lt_div_iff₀ hp, div_lt_iff₀ hp]
+  constructor &lt;;&gt; linarith
+
+-- r₀ denotes the ratio for constants, rd the ratio for a fixed degree d ≥ 1.
+theorem switch (r₀ rd : ℕ → ℝ)
+    (h₀ : Tendsto r₀ atTop (𝓝 (1 / (3*variance))))
+    (hd : Tendsto rd atTop (𝓝 0)) :
+    ∀ᶠ X in atTop, 1 &lt; r₀ X ∧ rd X &lt; 1 :=
+  (h₀.eventually (lt_mem_nhds (by linarith only [ratio_bounds.1] : 1 &lt; 1 / (3*variance)))).and
+    (hd.eventually (gt_mem_nhds (zero_lt_one : (0:ℝ) &lt; 1)))
+
+-- X = 5. The full project proves the four exact minima in five_reversal_values.
+-- Here the same fractions are inputs. Switching from degree 0 to 1 reverses the order.
+inductive Law where
+  | constant
+  | line
+
+def ratioAtFive : Law → ℚ
+  | .constant =&gt; (1786/49489) / (1717/49489)
+  | .line =&gt; (9/1717) / (25/1717)
+
+example : 1 &lt; ratioAtFive .constant ∧ ratioAtFive .line &lt; 1 := by
+  norm_num [ratioAtFive]
+
+#eval ratioAtFive .constant   -- 1786/1717. Try .line for 9/25.
+
+-- The reciprocal term is exact if a division by t is allowed.
+theorem rational_form {t : ℝ} (ht : 1 ≤ t) :
+    (-2*t^2+8*t-2)/t = 8-2*t-2/t := by
+  have h : t ≠ 0 := by linarith
+  field_simp
+  ring
+
+def gain (t : ℚ) : ℚ := (-2*t^2+8*t-2)/t
+#eval gain (3/2)   -- 11/3. Try 1 or 2.
+#print axioms ratio_bounds
+#print axioms switch
+end LossReversal
+</textarea>
+<div class="editrow"><button class="copy" type="button">Копирай</button><button type="button" class="save">Изтегли .lean</button><button type="button" class="reset">Възстанови</button></div><small role="status">Бутонът за Live Lean отваря текущия текст в нов раздел.</small></div></article><article id="PastRows"><div class="ref">§7.4 · Твърдение 16</div><h2>Кои редове сравняваме?</h2><div class="math">T(i) и B<sub>i</sub></div><p>Ред i съдържа простите събираеми на 2i. Колко от тях виждаме и в други редове? При Билокон сравняваме с всички индекси от 3 до i − 1. В блока вземаме другите съставни индекси от X до 2X − 1.</p><div class="experiment" hidden>
+<label>Блок X <select name="block"></select></label>
+<label>Ред i <select name="index"></select></label>
+<output aria-live="polite"></output>
+<details><summary>Как се получават двете числа?</summary><div class="explain"></div></details>
+</div>
+<div class="actions"><a target="_blank" rel="noopener noreferrer" class="run" href="https://live.lean-lang.org/#project=MathlibDemo&amp;code=import%20Mathlib.Data.Nat.Prime.Basic%0A%0A%2F-%20%C2%A77.4%2C%20Proposition%2016.%20Two%20counts%20for%20the%20same%20target%202i.%0A%20%20%20Bilokon%20sums%20over%20all%20earlier%20rows%20j%20%E2%89%A5%203%2C%20including%20prime%20j.%0A%20%20%20Our%20block%20uses%20all%20other%20composite%20indices%20in%20%5BX%2C2X%29.%0A%20%20%20Try%20X%20%E2%89%A5%205%20and%20a%20composite%20i%20in%20that%20interval.%0A%20%20%20The%20full%20project%20proves%20the%20row%20identity%20for%20arbitrary%20composite%20i.%20-%2F%0Anamespace%20PastRows%0A%0A--%20Each%20summand%20is%20listed%20once%2C%20even%20in%20a%20diagonal%20pair%20p%20%2B%20p.%0Adef%20summands%20%28i%20%3A%20%E2%84%95%29%20%3A%3D%0A%20%20%28List.range%20%282%2Ai%2B1%29%29.filter%20fun%20p%20%3D%3E%20decide%20%28Nat.Prime%20p%20%E2%88%A7%20Nat.Prime%20%282%2Ai-p%29%29%0A%0Adef%20overlaps%20%28i%20%3A%20%E2%84%95%29%20%28rows%20%3A%20List%20%E2%84%95%29%20%3A%3D%0A%20%20rows.map%20fun%20j%20%3D%3E%20%28%28summands%20i%29.filter%20fun%20p%20%3D%3E%20%28summands%20j%29.contains%20p%29.length%0A%0Adef%20earlier%20%28i%20%3A%20%E2%84%95%29%20%3A%3D%20%28List.range%20i%29.drop%203%0Adef%20block%20%28X%20i%20%3A%20%E2%84%95%29%20%3A%3D%0A%20%20%28%28List.range%20%282%2AX%29%29.drop%20X%29.filter%20fun%20j%20%3D%3E%20decide%20%28%C2%AC%20Nat.Prime%20j%20%E2%88%A7%20j%20%E2%89%A0%20i%29%0A%0Adef%20compareRows%20%28X%20i%20%3A%20%E2%84%95%29%20%3A%3D%0A%20%20%28%28overlaps%20i%20%28earlier%20i%29%29.sum%2C%20%28overlaps%20i%20%28block%20X%20i%29%29.sum%29%0A%0A--%20Check%20Bilokon%27s%20row%20sum%20by%20grouping%20the%20two%20summands%20in%20each%20pair.%0Adef%20primeCount%20%28n%20%3A%20%E2%84%95%29%20%3A%3D%20%28%28List.range%20%28n%2B1%29%29.filter%20Nat.Prime%29.length%0Adef%20byPairs%20%28i%20%3A%20%E2%84%95%29%20%3A%3D%0A%20%20%28%28%28summands%20i%29.filter%20fun%20p%20%3D%3E%20p%20%3C%20i%29.map%20fun%20p%20%3D%3E%0A%20%20%20%20primeCount%20p%20%2B%20primeCount%20%282%2Ai-p%29%20-%204%29.sum%0A%0A%23eval%20summands%208%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20--%20%5B3%2C%205%2C%2011%2C%2013%5D%0A%23eval%20overlaps%208%20%28earlier%208%29%20%20%20%20%20%20%20%20%20--%20%5B1%2C%202%2C%202%2C%201%2C%202%5D%0A%23eval%20overlaps%208%20%28block%205%208%29%20%20%20%20%20%20%20%20%20--%20%5B1%2C%203%5D%0A%23eval%20byPairs%208%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20--%208%0A%23eval%20compareRows%205%208%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20--%20%288%2C%204%29.%20Try%205%209%20for%20%2810%2C%205%29.%0A%0Aset_option%20maxHeartbeats%202500000%20in%0Atheorem%20check_eight%20%3A%0A%20%20%20%20compareRows%205%208%20%3D%20%288%2C4%29%20%E2%88%A7%20byPairs%208%20%3D%20%28compareRows%205%208%29.1%20%3A%3D%20by%0A%20%20decide%20%2Bkernel%0A%0A%23print%20axioms%20check_eight%0Aend%20PastRows%0A">Отвори в Live Lean ↗</a><button type="button" class="toggle" hidden aria-expanded="false">Виж кода</button></div>
+<div class="editor" hidden><textarea rows="17" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Lean · Кои редове сравняваме?">import Mathlib.Data.Nat.Prime.Basic
+
+/- §7.4, Proposition 16. Two counts for the same target 2i.
+   Bilokon sums over all earlier rows j ≥ 3, including prime j.
+   Our block uses all other composite indices in [X,2X).
+   Try X ≥ 5 and a composite i in that interval.
+   The full project proves the row identity for arbitrary composite i. -/
+namespace PastRows
+
+-- Each summand is listed once, even in a diagonal pair p + p.
+def summands (i : ℕ) :=
+  (List.range (2*i+1)).filter fun p =&gt; decide (Nat.Prime p ∧ Nat.Prime (2*i-p))
+
+def overlaps (i : ℕ) (rows : List ℕ) :=
+  rows.map fun j =&gt; ((summands i).filter fun p =&gt; (summands j).contains p).length
+
+def earlier (i : ℕ) := (List.range i).drop 3
+def block (X i : ℕ) :=
+  ((List.range (2*X)).drop X).filter fun j =&gt; decide (¬ Nat.Prime j ∧ j ≠ i)
+
+def compareRows (X i : ℕ) :=
+  ((overlaps i (earlier i)).sum, (overlaps i (block X i)).sum)
+
+-- Check Bilokon&#x27;s row sum by grouping the two summands in each pair.
+def primeCount (n : ℕ) := ((List.range (n+1)).filter Nat.Prime).length
+def byPairs (i : ℕ) :=
+  (((summands i).filter fun p =&gt; p &lt; i).map fun p =&gt;
+    primeCount p + primeCount (2*i-p) - 4).sum
+
+#eval summands 8                     -- [3, 5, 11, 13]
+#eval overlaps 8 (earlier 8)         -- [1, 2, 2, 1, 2]
+#eval overlaps 8 (block 5 8)         -- [1, 3]
+#eval byPairs 8                      -- 8
+#eval compareRows 5 8                -- (8, 4). Try 5 9 for (10, 5).
+
+set_option maxHeartbeats 2500000 in
+theorem check_eight :
+    compareRows 5 8 = (8,4) ∧ byPairs 8 = (compareRows 5 8).1 := by
+  decide +kernel
+
+#print axioms check_eight
+end PastRows
+</textarea>
+<div class="editrow"><button class="copy" type="button">Копирай</button><button type="button" class="save">Изтегли .lean</button><button type="button" class="reset">Възстанови</button></div><small role="status">Бутонът за Live Lean отваря текущия текст в нов раздел.</small></div></article><article id="PastVariance"><div class="ref">§7.4 · Твърдение 16</div><h2>Защо точно 1/27?</h2><div class="math">∫₁² (2t − c)² dt / 9</div><p>Когато гледаме само назад, водещият профил е 2t. Константата c = 3 го приближава най-добре. Lean доказва формулата за интеграла и минимума. Пълният проект доказва и границата за простите двойки.</p><div class="experiment" hidden>
+<label>Константа c <select name="constant"></select></label>
+<output aria-live="polite"></output>
+<details><summary>Откъде идва този минимум?</summary><div class="explain">Средната стойност на 2t за 1 ≤ t ≤ 2 е 3. Избираме c = 3 и получаваме средна квадратна грешка 1/3. При друг избор добавяме (c − 3)². Делим на 9 заради нормировката на енергията, затова минимумът е 1/27.</div></details>
+</div>
+<div class="actions"><a target="_blank" rel="noopener noreferrer" class="run" href="https://live.lean-lang.org/#project=MathlibDemo&amp;code=import%20Mathlib.Analysis.SpecialFunctions.Integrals%0Aimport%20Mathlib.Tactic.Linarith%0Aimport%20Mathlib.Tactic.Ring%0A%0A%2F-%20%C2%A77.4%2C%20Proposition%2016.%20Why%20does%20the%20constant%20fit%20cost%201%2F27%3F%0A%20%20%20This%20example%20checks%20the%20continuous%20minimization%2C%20including%20the%20factor%201%2F9.%0A%20%20%20The%20full%20project%20also%20proves%20convergence%20from%20the%20prime-pair%20sample.%20-%2F%0Anamespace%20PastVariance%0A%0Atheorem%20variance%20%28c%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20%28%E2%88%AB%20t%20in%20%281%3A%E2%84%9D%29..2%2C%20%282%2At-c%29%5E2%29%20%3D%201%2F3%20%2B%20%28c-3%29%5E2%20%3A%3D%20by%0A%20%20have%20hd%20%28t%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20%20%20HasDerivAt%20%28fun%20x%20%3A%20%E2%84%9D%20%3D%3E%20%282%2Ax-c%29%5E3%20%2F%206%29%20%28%282%2At-c%29%5E2%29%20t%20%3A%3D%20by%0A%20%20%20%20convert%20%28%28%28%28hasDerivAt_id%27%20t%29.const_mul%202%29.sub_const%20c%29.pow%203%29.div_const%206%20using%201%0A%20%20%20%20ring%0A%20%20have%20hc%20%3A%20Continuous%20%28fun%20t%20%3A%20%E2%84%9D%20%3D%3E%20%282%2At-c%29%5E2%29%20%3A%3D%0A%20%20%20%20%28%28continuous_const.mul%20continuous_id%29.sub%20continuous_const%29.pow%202%0A%20%20rw%20%5BintervalIntegral.integral_eq_sub_of_hasDerivAt%0A%20%20%20%20%28fun%20t%20_%20%3D%3E%20hd%20t%29%20%28hc.intervalIntegrable%20_%20_%29%5D%0A%20%20ring%0A%0Atheorem%20best_constant%20%28c%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%201%2F27%20%E2%89%A4%20%28%E2%88%AB%20t%20in%20%281%3A%E2%84%9D%29..2%2C%20%282%2At-c%29%5E2%29%20%2F%209%20%3A%3D%20by%0A%20%20rw%20%5Bvariance%5D%0A%20%20nlinarith%20only%20%5Bsq_nonneg%20%28c-3%29%5D%0A%0Atheorem%20attained%20%3A%20%28%E2%88%AB%20t%20in%20%281%3A%E2%84%9D%29..2%2C%20%282%2At-3%29%5E2%29%20%2F%209%20%3D%201%2F27%20%3A%3D%20by%0A%20%20rw%20%5Bvariance%5D%0A%20%20norm_num%0A%0A--%20Evaluate%20the%20exact%20formula%20with%20rational%20arithmetic.%0Adef%20scaled%20%28c%20%3A%20%E2%84%9A%29%20%3A%20%E2%84%9A%20%3A%3D%20%281%2F3%20%2B%20%28c-3%29%5E2%29%20%2F%209%0A%23eval%20scaled%203%20%20%20%20--%201%2F27.%20Replace%203%20by%202%20for%204%2F27.%0A%23print%20axioms%20best_constant%0Aend%20PastVariance%0A">Отвори в Live Lean ↗</a><button type="button" class="toggle" hidden aria-expanded="false">Виж кода</button></div>
+<div class="editor" hidden><textarea rows="17" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Lean · Защо точно 1/27?">import Mathlib.Analysis.SpecialFunctions.Integrals
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/- §7.4, Proposition 16. Why does the constant fit cost 1/27?
+   This example checks the continuous minimization, including the factor 1/9.
+   The full project also proves convergence from the prime-pair sample. -/
+namespace PastVariance
+
+theorem variance (c : ℝ) :
+    (∫ t in (1:ℝ)..2, (2*t-c)^2) = 1/3 + (c-3)^2 := by
+  have hd (t : ℝ) :
+      HasDerivAt (fun x : ℝ =&gt; (2*x-c)^3 / 6) ((2*t-c)^2) t := by
+    convert ((((hasDerivAt_id&#x27; t).const_mul 2).sub_const c).pow 3).div_const 6 using 1
+    ring
+  have hc : Continuous (fun t : ℝ =&gt; (2*t-c)^2) :=
+    ((continuous_const.mul continuous_id).sub continuous_const).pow 2
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ =&gt; hd t) (hc.intervalIntegrable _ _)]
+  ring
+
+theorem best_constant (c : ℝ) :
+    1/27 ≤ (∫ t in (1:ℝ)..2, (2*t-c)^2) / 9 := by
+  rw [variance]
+  nlinarith only [sq_nonneg (c-3)]
+
+theorem attained : (∫ t in (1:ℝ)..2, (2*t-3)^2) / 9 = 1/27 := by
+  rw [variance]
+  norm_num
+
+-- Evaluate the exact formula with rational arithmetic.
+def scaled (c : ℚ) : ℚ := (1/3 + (c-3)^2) / 9
+#eval scaled 3    -- 1/27. Replace 3 by 2 for 4/27.
+#print axioms best_constant
+end PastVariance
+</textarea>
+<div class="editrow"><button class="copy" type="button">Копирай</button><button type="button" class="save">Изтегли .lean</button><button type="button" class="reset">Възстанови</button></div><small role="status">Бутонът за Live Lean отваря текущия текст в нов раздел.</small></div></article><article id="BlockFive"><div class="ref">§6.1</div><h2>Блокът X = 5</h2><div class="math">25/1717 → 0</div><p>От простите двойки до минималната енергия. Сменете 342 с 343 в последния ред с #eval и вижте как се променя грешката на квадратичния закон.</p>
+<div class="actions"><a target="_blank" rel="noopener noreferrer" class="run" href="https://live.lean-lang.org/#project=MathlibDemo&amp;code=import%20Mathlib.Data.Nat.Prime.Basic%0Aimport%20Mathlib.Analysis.SpecialFunctions.Log.Basic%0Aimport%20Mathlib.Tactic.Linarith%0Aimport%20Mathlib.Tactic.NormNum%0Aimport%20Mathlib.Tactic.Ring%0A%0A%2F-%20Latchezar%20Tomov%2C%20How%20Complex%20Must%20a%20Polynomial%20Controller%20Be%3F%20%C2%A76.1.%0A%20%20%20Try%20changing%20the%20coefficients%20in%20the%20last%20three%20%23eval%20lines.%20-%2F%0Anamespace%20BlockFive%0A%0A--%20The%20two%20omitted%20prime%20midpoints%20already%20have%202i%20%3D%20i%20%2B%20i.%0Adef%20rows%20%3A%3D%20%28%28List.range%2010%29.drop%205%29.filter%20fun%20i%20%3D%3E%20decide%20%28%C2%AC%20Nat.Prime%20i%29%0Adef%20left%20%28i%20%3A%20%E2%84%95%29%20%3A%3D%20%28List.range%20i%29.filter%20fun%20p%20%3D%3E%0A%20%20decide%20%28Nat.Prime%20p%20%E2%88%A7%20Nat.Prime%20%282%2Ai-p%29%29%0Adef%20endpoints%20%28i%20%3A%20%E2%84%95%29%20%3A%3D%20left%20i%20%2B%2B%20%28left%20i%29.map%20%28fun%20p%20%3D%3E%202%2Ai-p%29%0Adef%20count%20%28i%20%3A%20%E2%84%95%29%20%3A%3D%20%28left%20i%29.length%0Adef%20mass%20%3A%3D%20%28rows.map%20count%29.sum%0Adef%20overlap%20%28i%20%3A%20%E2%84%95%29%20%3A%3D%20%28%28rows.erase%20i%29.map%20fun%20j%20%3D%3E%0A%20%20%28%28endpoints%20i%29.filter%20fun%20p%20%3D%3E%20%28endpoints%20j%29.contains%20p%29.length%29.sum%0A%0A%23eval%20rows.map%20fun%20i%20%3D%3E%20%282%2Ai%2C%20left%20i%2C%20count%20i%2C%20overlap%20i%29%0A%0Aset_option%20maxHeartbeats%201500000%20in%0Atheorem%20data%20%3A%0A%20%20%20%20rows%20%3D%20%5B6%2C8%2C9%5D%20%E2%88%A7%20left%206%20%3D%20%5B5%5D%20%E2%88%A7%20left%208%20%3D%20%5B3%2C5%5D%20%E2%88%A7%20left%209%20%3D%20%5B5%2C7%5D%20%E2%88%A7%0A%20%20%20%20mass%20%3D%205%20%E2%88%A7%20count%206%20%3D%201%20%E2%88%A7%20count%208%20%3D%202%20%E2%88%A7%20count%209%20%3D%202%20%E2%88%A7%0A%20%20%20%20overlap%206%20%3D%203%20%E2%88%A7%20overlap%208%20%3D%204%20%E2%88%A7%20overlap%209%20%3D%205%20%3A%3D%20by%0A%20%20decide%20%2Bkernel%0A%0A--%20One%20formula%20for%20proofs%20over%20the%20reals%20and%20exact%20rational%20experiments.%0Adef%20residual%20%7BK%20%3A%20Type%7D%20%5BField%20K%5D%20%28k%20%3A%20K%20%E2%86%92%20K%29%20%28i%20%3A%20%E2%84%95%29%20%3A%20K%20%3A%3D%0A%20%20%281%20%2B%20%28overlap%20i%20%3A%20K%29%20-%20k%20i%20%2A%20count%20i%29%20%2F%20%281%20%2B%20%28mass%20%3A%20K%29%20%2A%20count%20i%29%0Adef%20energy%20%7BK%20%3A%20Type%7D%20%5BField%20K%5D%20%28k%20%3A%20K%20%E2%86%92%20K%29%20%3A%20K%20%3A%3D%0A%20%20%28rows.map%20fun%20i%20%3D%3E%20%28residual%20k%20i%29%5E2%29.sum%0A%0Atheorem%20formula%20%28k%20%3A%20%E2%84%9D%20%E2%86%92%20%E2%84%9D%29%20%3A%0A%20%20%20%20energy%20k%20%3D%20%28%284-k%206%29%2F6%29%5E2%20%2B%20%28%285-2%2Ak%208%29%2F11%29%5E2%20%2B%20%28%286-2%2Ak%209%29%2F11%29%5E2%20%3A%3D%20by%0A%20%20obtain%20%E2%9F%A8r%2C_%2C_%2C_%2Cm%2Cc%2Cd%2Ce%2Cu%2Cv%2Cw%E2%9F%A9%20%3A%3D%20data%0A%20%20norm_num%20%5Benergy%2C%20r%2C%20residual%2C%20m%2Cc%2Cd%2Ce%2Cu%2Cv%2Cw%5D%0A%20%20ring%0A%0Atheorem%20affine_lower%20%28a%20b%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20%2825%3A%E2%84%9D%29%2F1717%20%E2%89%A4%20energy%20%28fun%20i%20%3D%3E%20a%2Bb%2Ai%29%20%3A%3D%20by%0A%20%20rw%20%5Bformula%5D%0A%20%20suffices%20%E2%88%80%20u%20v%20w%20%3A%20%E2%84%9D%2C%2012%2Au-33%2Av%2B22%2Aw%20%3D%205%20%E2%86%92%0A%20%20%20%20%20%2025%2F1717%20%E2%89%A4%20u%5E2%20%2B%20v%5E2%20%2B%20w%5E2%20by%0A%20%20%20%20apply%20this%0A%20%20%20%20ring%0A%20%20intro%20u%20v%20w%20eq%0A%20%20have%20h%20%3A%20%2812%2Au-33%2Av%2B22%2Aw%29%5E2%20%E2%89%A4%201717%2A%28u%5E2%2Bv%5E2%2Bw%5E2%29%20%3A%3D%20by%0A%20%20%20%20nlinarith%20only%20%5Bsq_nonneg%20%2833%2Au%2B12%2Av%29%2C%20sq_nonneg%20%2822%2Au-12%2Aw%29%2C%20sq_nonneg%20%2822%2Av%2B33%2Aw%29%5D%0A%20%20rw%20%5Beq%5D%20at%20h%0A%20%20linarith%0A%0Atheorem%20affine_attains%20%3A%0A%20%20%20%20energy%20%28fun%20i%20%3A%20%E2%84%9D%20%3D%3E%20%2810432-654%2Ai%29%2F1717%29%20%3D%2025%2F1717%20%3A%3D%20by%0A%20%20rw%20%5Bformula%5D%0A%20%20norm_num%0A%0Atheorem%20quadratic_zero%20%3A%0A%20%20%20%20energy%20%28fun%20i%20%3A%20%E2%84%9D%20%3D%3E%20%285%2Ai%5E2-79%2Ai%2B342%29%2F12%29%20%3D%200%20%3A%3D%20by%0A%20%20rw%20%5Bformula%5D%0A%20%20norm_num%0A%0A%23eval%20energy%20%28fun%20_%20%3A%20%E2%84%9A%20%3D%3E%200%29%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20--%201033%2F1089%0A%23eval%20energy%20%28fun%20i%20%3A%20%E2%84%9A%20%3D%3E%20%2810432-654%2Ai%29%2F1717%29%20%20%20%20%20%20%20--%2025%2F1717%0A%23eval%20energy%20%28fun%20i%20%3A%20%E2%84%9A%20%3D%3E%20%285%2Ai%5E2-79%2Ai%2B342%29%2F12%29%20%20%20%20%20%20--%200%0A%0A%23print%20axioms%20affine_lower%0Aend%20BlockFive%0A">Отвори в Live Lean ↗</a><button type="button" class="toggle" hidden aria-expanded="false">Виж кода</button></div>
+<div class="editor" hidden><textarea rows="17" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Lean · Блокът X = 5">import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
+
+/- Latchezar Tomov, How Complex Must a Polynomial Controller Be? §6.1.
+   Try changing the coefficients in the last three #eval lines. -/
+namespace BlockFive
+
+-- The two omitted prime midpoints already have 2i = i + i.
+def rows := ((List.range 10).drop 5).filter fun i =&gt; decide (¬ Nat.Prime i)
+def left (i : ℕ) := (List.range i).filter fun p =&gt;
+  decide (Nat.Prime p ∧ Nat.Prime (2*i-p))
+def endpoints (i : ℕ) := left i ++ (left i).map (fun p =&gt; 2*i-p)
+def count (i : ℕ) := (left i).length
+def mass := (rows.map count).sum
+def overlap (i : ℕ) := ((rows.erase i).map fun j =&gt;
+  ((endpoints i).filter fun p =&gt; (endpoints j).contains p).length).sum
+
+#eval rows.map fun i =&gt; (2*i, left i, count i, overlap i)
+
+set_option maxHeartbeats 1500000 in
+theorem data :
+    rows = [6,8,9] ∧ left 6 = [5] ∧ left 8 = [3,5] ∧ left 9 = [5,7] ∧
+    mass = 5 ∧ count 6 = 1 ∧ count 8 = 2 ∧ count 9 = 2 ∧
+    overlap 6 = 3 ∧ overlap 8 = 4 ∧ overlap 9 = 5 := by
+  decide +kernel
+
+-- One formula for proofs over the reals and exact rational experiments.
+def residual {K : Type} [Field K] (k : K → K) (i : ℕ) : K :=
+  (1 + (overlap i : K) - k i * count i) / (1 + (mass : K) * count i)
+def energy {K : Type} [Field K] (k : K → K) : K :=
+  (rows.map fun i =&gt; (residual k i)^2).sum
+
+theorem formula (k : ℝ → ℝ) :
+    energy k = ((4-k 6)/6)^2 + ((5-2*k 8)/11)^2 + ((6-2*k 9)/11)^2 := by
+  obtain ⟨r,_,_,_,m,c,d,e,u,v,w⟩ := data
+  norm_num [energy, r, residual, m,c,d,e,u,v,w]
+  ring
+
+theorem affine_lower (a b : ℝ) :
+    (25:ℝ)/1717 ≤ energy (fun i =&gt; a+b*i) := by
+  rw [formula]
+  suffices ∀ u v w : ℝ, 12*u-33*v+22*w = 5 →
+      25/1717 ≤ u^2 + v^2 + w^2 by
+    apply this
+    ring
+  intro u v w eq
+  have h : (12*u-33*v+22*w)^2 ≤ 1717*(u^2+v^2+w^2) := by
+    nlinarith only [sq_nonneg (33*u+12*v), sq_nonneg (22*u-12*w), sq_nonneg (22*v+33*w)]
+  rw [eq] at h
+  linarith
+
+theorem affine_attains :
+    energy (fun i : ℝ =&gt; (10432-654*i)/1717) = 25/1717 := by
+  rw [formula]
+  norm_num
+
+theorem quadratic_zero :
+    energy (fun i : ℝ =&gt; (5*i^2-79*i+342)/12) = 0 := by
+  rw [formula]
+  norm_num
+
+#eval energy (fun _ : ℚ =&gt; 0)                       -- 1033/1089
+#eval energy (fun i : ℚ =&gt; (10432-654*i)/1717)       -- 25/1717
+#eval energy (fun i : ℚ =&gt; (5*i^2-79*i+342)/12)      -- 0
+
+#print axioms affine_lower
+end BlockFive
+</textarea>
+<div class="editrow"><button class="copy" type="button">Копирай</button><button type="button" class="save">Изтегли .lean</button><button type="button" class="reset">Възстанови</button></div><small role="status">Бутонът за Live Lean отваря текущия текст в нов раздел.</small></div></article><article id="Degree"><div class="ref">Следствие 2</div><h2>Степен на регулатора</h2><div class="math">d ≥ log<sub>ρ</sub> log X − O(1)</div><p>Вижте как двустранната оценка DegreeEnvelope води до двойния логаритъм. Пълният проект доказва и самата оценка за простите двойки.</p>
+<div class="actions"><a target="_blank" rel="noopener noreferrer" class="run" href="https://live.lean-lang.org/#project=MathlibDemo&amp;code=import%20Mathlib.Analysis.SpecialFunctions.Log.Basic%0Aimport%20Mathlib.Analysis.Asymptotics.AsymptoticEquivalent%0Aimport%20Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic%0Aimport%20Mathlib.Tactic.FieldSimp%0Aimport%20Mathlib.Tactic.Ring%0Aimport%20Mathlib.Tactic.Linarith%0Aimport%20Mathlib.Tactic.Positivity%0A%0A%2F-%21%0A%23%20Sharp%20degree%20threshold%20from%20a%20uniform%20pair%20of%20estimates%0A%0AThe%20input%20%60DegreeEnvelope%60%20is%20the%20pair%20of%20quantitative%20estimates%20in%20the%20paper.%0AThe%20argument%20below%20does%20not%20assume%20that%20the%20chosen%20degree%20is%20monotone%2C%20nor%0Athat%20it%20is%20independent%20of%20the%20observations.%20It%20does%20not%20derive%20the%20estimates%0Afrom%20the%20distribution%20of%20primes.%0A-%2F%0A%0Anoncomputable%20section%0Anamespace%20PrimeGain%0A%0Aopen%20Filter%20Asymptotics%20Real%0A%0A%2F--%20The%20arithmetic%20loss%20estimates%20for%20all%20positive%20degrees%20on%20each%20late%20block.%0AThe%20arguments%20of%20%CE%94%20are%20the%20scale%20first%20and%20the%20degree%20second.%20-%2F%0Adef%20DegreeEnvelope%20%28%CF%81%20c%20C%20%3A%20%E2%84%9D%29%20%28%CE%94%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%95%20%E2%86%92%20%E2%84%9D%29%20%3A%20Prop%20%3A%3D%0A%20%20%E2%88%80%E1%B6%A0%20X%20%3A%20%E2%84%95%20in%20atTop%2C%20%E2%88%80%20n%20%3A%20%E2%84%95%2C%201%20%E2%89%A4%20n%20%E2%86%92%0A%20%20%20%20let%20a%20%3A%3D%20log%20%28X%20%3A%20%E2%84%9D%29%20%2F%20%CF%81%20%5E%20n%0A%20%20%20%20max%20%28c%20%2A%20a%20-%20C%29%200%20%5E%202%20%E2%89%A4%20X%20%2A%20%CE%94%20X%20n%20%E2%88%A7%20X%20%2A%20%CE%94%20X%20n%20%E2%89%A4%20C%20%5E%202%20%2A%20%281%20%2B%20a%29%20%5E%202%0A%0A%2F--%20Real-valued%20threshold%20before%20rounding%20to%20a%20natural%20number.%20-%2F%0Adef%20criticalDegree%20%28%CF%81%20%3A%20%E2%84%9D%29%20%28X%20%3A%20%E2%84%95%29%20%3A%20%E2%84%9D%20%3A%3D%20log%20%28log%20%28X%20%3A%20%E2%84%9D%29%29%20%2F%20log%20%CF%81%0A%0A%2F--%20Passing%20between%20a%20multiplicative%20bound%20on%20the%20approximation%20scale%20and%0Aan%20additive%20allowance%20on%20the%20degree.%20-%2F%0Atheorem%20degree_rate_iff%20%7B%CF%81%20B%20%3A%20%E2%84%9D%7D%20%28h%CF%81%20%3A%201%20%3C%20%CF%81%29%20%28hB%20%3A%200%20%3C%20B%29%0A%20%20%20%20%7BX%20%3A%20%E2%84%95%7D%20%28hX%20%3A%201%20%3C%20%28X%20%3A%20%E2%84%9D%29%29%20%28n%20%3A%20%E2%84%95%29%20%3A%0A%20%20%20%20log%20%28X%20%3A%20%E2%84%9D%29%20%2F%20%CF%81%20%5E%20n%20%E2%89%A4%20B%20%E2%86%94%20criticalDegree%20%CF%81%20X%20-%20log%20B%20%2F%20log%20%CF%81%20%E2%89%A4%20n%20%3A%3D%20by%0A%20%20have%20hp%20%3A%3D%20zero_lt_one.trans%20h%CF%81%0A%20%20have%20hL%20%3A%3D%20log_pos%20hX%0A%20%20rw%20%5B%E2%86%90%20log_le_log_iff%20%28div_pos%20hL%20%28pow_pos%20hp%20n%29%29%20hB%2C%0A%20%20%20%20%20%20log_div%20hL.ne%27%20%28pow_pos%20hp%20n%29.ne%27%2C%20log_pow%2C%20criticalDegree%2C%0A%20%20%20%20%20%20%E2%86%90%20sub_div%2C%20div_le_iff%E2%82%80%20%28log_pos%20h%CF%81%29%5D%0A%20%20constructor%20%3C%3B%3E%20intro%20h%20%3C%3B%3E%20linarith%20only%20%5Bh%5D%0A%0Avariable%20%7B%CF%81%20c%20C%20%3A%20%E2%84%9D%7D%20%7B%CE%94%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%95%20%E2%86%92%20%E2%84%9D%7D%20%7Bd%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%95%7D%0A%0A%2F--%20Necessary%20degree%20for%20an%20arbitrary%20bounded%20scaled%20loss.%20-%2F%0Atheorem%20degree_necessary%20%28h%CF%81%20%3A%201%20%3C%20%CF%81%29%20%28hc%20%3A%200%20%3C%20c%29%20%28hC%20%3A%200%20%3C%20C%29%0A%20%20%20%20%28env%20%3A%20DegreeEnvelope%20%CF%81%20c%20C%20%CE%94%29%20%28hd%20%3A%20%E2%88%80%E1%B6%A0%20X%20in%20atTop%2C%201%20%E2%89%A4%20d%20X%29%0A%20%20%20%20%28h%20%3A%20%28fun%20X%20%3D%3E%20%CE%94%20X%20%28d%20X%29%29%20%3DO%5BatTop%5D%20%28fun%20X%20%3A%20%E2%84%95%20%3D%3E%201%20%2F%20%28X%20%3A%20%E2%84%9D%29%29%29%20%3A%0A%20%20%20%20%E2%88%83%20K%20%3A%20%E2%84%9D%2C%200%20%E2%89%A4%20K%20%E2%88%A7%20%E2%88%80%E1%B6%A0%20X%20in%20atTop%2C%20criticalDegree%20%CF%81%20X%20-%20K%20%E2%89%A4%20%28d%20X%20%3A%20%E2%84%9D%29%20%3A%3D%20by%0A%20%20obtain%20%E2%9F%A8B%2C%20hB%2C%20hbound%E2%9F%A9%20%3A%3D%20h.exists_pos%0A%20%20let%20R%20%3A%3D%20%28Real.sqrt%20B%20%2B%20C%29%20%2F%20c%0A%20%20have%20hR%20%3A%200%20%3C%20R%20%3A%3D%20by%20unfold%20R%3B%20positivity%0A%20%20refine%20%E2%9F%A8max%20%28log%20R%20%2F%20log%20%CF%81%29%200%2C%20le_max_right%20_%20_%2C%20%3F_%E2%9F%A9%0A%20%20filter_upwards%20%5Benv%2C%20hd%2C%20hbound.bound%2C%20tendsto_natCast_atTop_atTop.eventually%0A%20%20%20%20%28eventually_gt_atTop%20%281%20%3A%20%E2%84%9D%29%29%5D%20with%20X%20he%20hn%20hb%20hx%0A%20%20have%20hx0%20%3A%3D%20zero_lt_one.trans%20hx%0A%20%20change%20%E2%80%96%CE%94%20X%20%28d%20X%29%E2%80%96%20%E2%89%A4%20B%20%2A%20%E2%80%961%20%2F%20%28X%20%3A%20%E2%84%9D%29%E2%80%96%20at%20hb%0A%20%20rw%20%5BReal.norm_eq_abs%2C%20Real.norm_eq_abs%2C%20abs_of_pos%20%28one_div_pos.mpr%20hx0%29%2C%0A%20%20%20%20%E2%86%90%20mul_div_assoc%2C%20mul_one%5D%20at%20hb%0A%20%20have%20hb%27%20%3A%20%28X%20%3A%20%E2%84%9D%29%20%2A%20%CE%94%20X%20%28d%20X%29%20%E2%89%A4%20B%20%3A%3D%20by%0A%20%20%20%20rw%20%5Bmul_comm%5D%0A%20%20%20%20exact%20%28le_div_iff%E2%82%80%20hx0%29.mp%20%28%28le_abs_self%20_%29.trans%20hb%29%0A%20%20have%20hlo%20%3A%3D%20%28he%20%28d%20X%29%20hn%29.1.trans%20hb%27%0A%20%20have%20hm%20%3A%3D%20le_of_sq_le_sq%20%28hlo.trans_eq%20%28Real.sq_sqrt%20hB.le%29.symm%29%0A%20%20%20%20%28Real.sqrt_nonneg%20B%29%0A%20%20apply%20le_trans%20%28sub_le_sub_left%20%28le_max_left%20_%20_%29%20_%29%0A%20%20apply%20%28degree_rate_iff%20h%CF%81%20hR%20hx%20_%29.mp%0A%20%20unfold%20R%0A%20%20rw%20%5Ble_div_iff%E2%82%80%20hc%2C%20mul_comm%5D%0A%20%20exact%20sub_le_iff_le_add.mp%20%28%28le_max_left%20_%20_%29.trans%20hm%29%0A%0A%2F--%20Sufficiency%2C%20including%20an%20explicit%20asymptotic%20constant%20for%20a%20given%20allowance.%20-%2F%0Atheorem%20degree_sufficient%20%28h%CF%81%20%3A%201%20%3C%20%CF%81%29%0A%20%20%20%20%28env%20%3A%20DegreeEnvelope%20%CF%81%20c%20C%20%CE%94%29%20%28hd%20%3A%20%E2%88%80%E1%B6%A0%20X%20in%20atTop%2C%201%20%E2%89%A4%20d%20X%29%0A%20%20%20%20%7BK%20%3A%20%E2%84%9D%7D%20%28h%20%3A%20%E2%88%80%E1%B6%A0%20X%20in%20atTop%2C%20criticalDegree%20%CF%81%20X%20-%20K%20%E2%89%A4%20%28d%20X%20%3A%20%E2%84%9D%29%29%20%3A%0A%20%20%20%20IsBigOWith%20%28C%20%5E%202%20%2A%20%281%20%2B%20exp%20%28K%20%2A%20log%20%CF%81%29%29%20%5E%202%29%20atTop%0A%20%20%20%20%20%20%28fun%20X%20%3D%3E%20%CE%94%20X%20%28d%20X%29%29%20%28fun%20X%20%3A%20%E2%84%95%20%3D%3E%201%20%2F%20%28X%20%3A%20%E2%84%9D%29%29%20%3A%3D%20by%0A%20%20have%20hp%20%3A%3D%20zero_lt_one.trans%20h%CF%81%0A%20%20have%20hl%20%3A%3D%20log_pos%20h%CF%81%0A%20%20refine%20IsBigOWith.of_bound%20%3F_%0A%20%20filter_upwards%20%5Benv%2C%20hd%2C%20h%2C%20tendsto_natCast_atTop_atTop.eventually%0A%20%20%20%20%28eventually_gt_atTop%20%281%20%3A%20%E2%84%9D%29%29%5D%20with%20X%20he%20hn%20hdeg%20hx%0A%20%20have%20hx0%20%3A%3D%20zero_lt_one.trans%20hx%0A%20%20have%20hrate%20%3A%20log%20%28X%20%3A%20%E2%84%9D%29%20%2F%20%CF%81%20%5E%20d%20X%20%E2%89%A4%20exp%20%28K%20%2A%20log%20%CF%81%29%20%3A%3D%20by%0A%20%20%20%20rw%20%5Bdegree_rate_iff%20h%CF%81%20%28exp_pos%20_%29%20hx%2C%20log_exp%2C%20mul_div_cancel_right%E2%82%80%20_%20hl.ne%27%5D%0A%20%20%20%20exact%20hdeg%0A%20%20obtain%20%E2%9F%A8hlo%2C%20hhi%E2%9F%A9%20%3A%3D%20he%20%28d%20X%29%20hn%0A%20%20have%20hpos%20%3A%200%20%E2%89%A4%20%CE%94%20X%20%28d%20X%29%20%3A%3D%20nonneg_of_mul_nonneg_right%0A%20%20%20%20%28%28sq_nonneg%20_%29.trans%20hlo%29%20hx0%0A%20%20have%20h1%20%3A%3D%20%28log_pos%20hx%29.le%0A%20%20change%20%E2%80%96%CE%94%20X%20%28d%20X%29%E2%80%96%20%E2%89%A4%20C%20%5E%202%20%2A%20%281%20%2B%20exp%20%28K%20%2A%20log%20%CF%81%29%29%20%5E%202%20%2A%20%E2%80%961%20%2F%20%28X%20%3A%20%E2%84%9D%29%E2%80%96%0A%20%20rw%20%5BReal.norm_eq_abs%2C%20abs_of_nonneg%20hpos%2C%20Real.norm_eq_abs%2C%0A%20%20%20%20abs_of_pos%20%28one_div_pos.mpr%20hx0%29%2C%20%E2%86%90%20mul_div_assoc%2C%20mul_one%2C%20le_div_iff%E2%82%80%20hx0%2C%20mul_comm%5D%0A%20%20exact%20hhi.trans%20%28mul_le_mul_of_nonneg_left%0A%20%20%20%20%28pow_le_pow_left%E2%82%80%20%28by%20positivity%29%20%28add_le_add%20%28le_refl%201%29%20hrate%29%202%29%20%28sq_nonneg%20_%29%29%0A%0A%2F--%20The%20sharp%20threshold%2C%20conditional%20only%20on%20the%20two-sided%20loss%20estimates%2C%0Apositive%20constants%2C%20and%20eventual%20positivity%20of%20the%20selected%20degree.%20-%2F%0Atheorem%20degree_threshold_iff%20%28h%CF%81%20%3A%201%20%3C%20%CF%81%29%20%28hc%20%3A%200%20%3C%20c%29%20%28hC%20%3A%200%20%3C%20C%29%0A%20%20%20%20%28env%20%3A%20DegreeEnvelope%20%CF%81%20c%20C%20%CE%94%29%20%28hd%20%3A%20%E2%88%80%E1%B6%A0%20X%20in%20atTop%2C%201%20%E2%89%A4%20d%20X%29%20%3A%0A%20%20%20%20%28%28fun%20X%20%3D%3E%20%CE%94%20X%20%28d%20X%29%29%20%3DO%5BatTop%5D%20%28fun%20X%20%3A%20%E2%84%95%20%3D%3E%201%20%2F%20%28X%20%3A%20%E2%84%9D%29%29%29%20%E2%86%94%0A%20%20%20%20%20%20%E2%88%83%20K%20%3A%20%E2%84%9D%2C%200%20%E2%89%A4%20K%20%E2%88%A7%20%E2%88%80%E1%B6%A0%20X%20in%20atTop%2C%20criticalDegree%20%CF%81%20X%20-%20K%20%E2%89%A4%20%28d%20X%20%3A%20%E2%84%9D%29%20%3A%3D%20by%0A%20%20constructor%0A%20%20%C2%B7%20exact%20degree_necessary%20h%CF%81%20hc%20hC%20env%20hd%0A%20%20%C2%B7%20rintro%20%E2%9F%A8K%2C%20_%2C%20hK%E2%9F%A9%0A%20%20%20%20exact%20%28degree_sufficient%20h%CF%81%20env%20hd%20hK%29.isBigO%0A%0A%2F--%20The%20arithmetic%20specialization.%20-%2F%0Atheorem%20sharp_degree_iff%20%28hc%20%3A%200%20%3C%20c%29%20%28hC%20%3A%200%20%3C%20C%29%0A%20%20%20%20%28env%20%3A%20DegreeEnvelope%20%283%20%2B%202%20%2A%20%E2%88%9A2%29%20c%20C%20%CE%94%29%20%28hd%20%3A%20%E2%88%80%E1%B6%A0%20X%20in%20atTop%2C%201%20%E2%89%A4%20d%20X%29%20%3A%0A%20%20%20%20%28%28fun%20X%20%3D%3E%20%CE%94%20X%20%28d%20X%29%29%20%3DO%5BatTop%5D%20%28fun%20X%20%3A%20%E2%84%95%20%3D%3E%201%20%2F%20%28X%20%3A%20%E2%84%9D%29%29%29%20%E2%86%94%0A%20%20%20%20%20%20%E2%88%83%20K%20%3A%20%E2%84%9D%2C%200%20%E2%89%A4%20K%20%E2%88%A7%20%E2%88%80%E1%B6%A0%20X%20%3A%20%E2%84%95%20in%20atTop%2C%0A%20%20%20%20%20%20%20%20log%20%28log%20%28X%20%3A%20%E2%84%9D%29%29%20%2F%20log%20%283%20%2B%202%20%2A%20%E2%88%9A2%29%20-%20K%20%E2%89%A4%20%28d%20X%20%3A%20%E2%84%9D%29%20%3A%3D%0A%20%20degree_threshold_iff%20%28by%20linarith%20%5BReal.sqrt_nonneg%202%5D%29%20hc%20hC%20env%20hd%0A%0A--%20In%20the%20full%20PrimeGain%20project%2C%20polynomial_degree_thresholds%0A--%20supplies%20the%20unconditional%20result%20for%20the%20prime%20pairs.%0A%23check%20sharp_degree_iff%0A%23print%20axioms%20sharp_degree_iff%0A%0Aend%20PrimeGain%0A">Отвори в Live Lean ↗</a><button type="button" class="toggle" hidden aria-expanded="false">Виж кода</button></div>
+<div class="editor" hidden><textarea rows="17" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Lean · Степен на регулатора">import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+
+/-!
+# Sharp degree threshold from a uniform pair of estimates
+
+The input `DegreeEnvelope` is the pair of quantitative estimates in the paper.
+The argument below does not assume that the chosen degree is monotone, nor
+that it is independent of the observations. It does not derive the estimates
+from the distribution of primes.
+-/
+
+noncomputable section
+namespace PrimeGain
+
+open Filter Asymptotics Real
+
+/-- The arithmetic loss estimates for all positive degrees on each late block.
+The arguments of Δ are the scale first and the degree second. -/
+def DegreeEnvelope (ρ c C : ℝ) (Δ : ℕ → ℕ → ℝ) : Prop :=
+  ∀ᶠ X : ℕ in atTop, ∀ n : ℕ, 1 ≤ n →
+    let a := log (X : ℝ) / ρ ^ n
+    max (c * a - C) 0 ^ 2 ≤ X * Δ X n ∧ X * Δ X n ≤ C ^ 2 * (1 + a) ^ 2
+
+/-- Real-valued threshold before rounding to a natural number. -/
+def criticalDegree (ρ : ℝ) (X : ℕ) : ℝ := log (log (X : ℝ)) / log ρ
+
+/-- Passing between a multiplicative bound on the approximation scale and
+an additive allowance on the degree. -/
+theorem degree_rate_iff {ρ B : ℝ} (hρ : 1 &lt; ρ) (hB : 0 &lt; B)
+    {X : ℕ} (hX : 1 &lt; (X : ℝ)) (n : ℕ) :
+    log (X : ℝ) / ρ ^ n ≤ B ↔ criticalDegree ρ X - log B / log ρ ≤ n := by
+  have hp := zero_lt_one.trans hρ
+  have hL := log_pos hX
+  rw [← log_le_log_iff (div_pos hL (pow_pos hp n)) hB,
+      log_div hL.ne&#x27; (pow_pos hp n).ne&#x27;, log_pow, criticalDegree,
+      ← sub_div, div_le_iff₀ (log_pos hρ)]
+  constructor &lt;;&gt; intro h &lt;;&gt; linarith only [h]
+
+variable {ρ c C : ℝ} {Δ : ℕ → ℕ → ℝ} {d : ℕ → ℕ}
+
+/-- Necessary degree for an arbitrary bounded scaled loss. -/
+theorem degree_necessary (hρ : 1 &lt; ρ) (hc : 0 &lt; c) (hC : 0 &lt; C)
+    (env : DegreeEnvelope ρ c C Δ) (hd : ∀ᶠ X in atTop, 1 ≤ d X)
+    (h : (fun X =&gt; Δ X (d X)) =O[atTop] (fun X : ℕ =&gt; 1 / (X : ℝ))) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ X in atTop, criticalDegree ρ X - K ≤ (d X : ℝ) := by
+  obtain ⟨B, hB, hbound⟩ := h.exists_pos
+  let R := (Real.sqrt B + C) / c
+  have hR : 0 &lt; R := by unfold R; positivity
+  refine ⟨max (log R / log ρ) 0, le_max_right _ _, ?_⟩
+  filter_upwards [env, hd, hbound.bound, tendsto_natCast_atTop_atTop.eventually
+    (eventually_gt_atTop (1 : ℝ))] with X he hn hb hx
+  have hx0 := zero_lt_one.trans hx
+  change ‖Δ X (d X)‖ ≤ B * ‖1 / (X : ℝ)‖ at hb
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (one_div_pos.mpr hx0),
+    ← mul_div_assoc, mul_one] at hb
+  have hb&#x27; : (X : ℝ) * Δ X (d X) ≤ B := by
+    rw [mul_comm]
+    exact (le_div_iff₀ hx0).mp ((le_abs_self _).trans hb)
+  have hlo := (he (d X) hn).1.trans hb&#x27;
+  have hm := le_of_sq_le_sq (hlo.trans_eq (Real.sq_sqrt hB.le).symm)
+    (Real.sqrt_nonneg B)
+  apply le_trans (sub_le_sub_left (le_max_left _ _) _)
+  apply (degree_rate_iff hρ hR hx _).mp
+  unfold R
+  rw [le_div_iff₀ hc, mul_comm]
+  exact sub_le_iff_le_add.mp ((le_max_left _ _).trans hm)
+
+/-- Sufficiency, including an explicit asymptotic constant for a given allowance. -/
+theorem degree_sufficient (hρ : 1 &lt; ρ)
+    (env : DegreeEnvelope ρ c C Δ) (hd : ∀ᶠ X in atTop, 1 ≤ d X)
+    {K : ℝ} (h : ∀ᶠ X in atTop, criticalDegree ρ X - K ≤ (d X : ℝ)) :
+    IsBigOWith (C ^ 2 * (1 + exp (K * log ρ)) ^ 2) atTop
+      (fun X =&gt; Δ X (d X)) (fun X : ℕ =&gt; 1 / (X : ℝ)) := by
+  have hp := zero_lt_one.trans hρ
+  have hl := log_pos hρ
+  refine IsBigOWith.of_bound ?_
+  filter_upwards [env, hd, h, tendsto_natCast_atTop_atTop.eventually
+    (eventually_gt_atTop (1 : ℝ))] with X he hn hdeg hx
+  have hx0 := zero_lt_one.trans hx
+  have hrate : log (X : ℝ) / ρ ^ d X ≤ exp (K * log ρ) := by
+    rw [degree_rate_iff hρ (exp_pos _) hx, log_exp, mul_div_cancel_right₀ _ hl.ne&#x27;]
+    exact hdeg
+  obtain ⟨hlo, hhi⟩ := he (d X) hn
+  have hpos : 0 ≤ Δ X (d X) := nonneg_of_mul_nonneg_right
+    ((sq_nonneg _).trans hlo) hx0
+  have h1 := (log_pos hx).le
+  change ‖Δ X (d X)‖ ≤ C ^ 2 * (1 + exp (K * log ρ)) ^ 2 * ‖1 / (X : ℝ)‖
+  rw [Real.norm_eq_abs, abs_of_nonneg hpos, Real.norm_eq_abs,
+    abs_of_pos (one_div_pos.mpr hx0), ← mul_div_assoc, mul_one, le_div_iff₀ hx0, mul_comm]
+  exact hhi.trans (mul_le_mul_of_nonneg_left
+    (pow_le_pow_left₀ (by positivity) (add_le_add (le_refl 1) hrate) 2) (sq_nonneg _))
+
+/-- The sharp threshold, conditional only on the two-sided loss estimates,
+positive constants, and eventual positivity of the selected degree. -/
+theorem degree_threshold_iff (hρ : 1 &lt; ρ) (hc : 0 &lt; c) (hC : 0 &lt; C)
+    (env : DegreeEnvelope ρ c C Δ) (hd : ∀ᶠ X in atTop, 1 ≤ d X) :
+    ((fun X =&gt; Δ X (d X)) =O[atTop] (fun X : ℕ =&gt; 1 / (X : ℝ))) ↔
+      ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ X in atTop, criticalDegree ρ X - K ≤ (d X : ℝ) := by
+  constructor
+  · exact degree_necessary hρ hc hC env hd
+  · rintro ⟨K, _, hK⟩
+    exact (degree_sufficient hρ env hd hK).isBigO
+
+/-- The arithmetic specialization. -/
+theorem sharp_degree_iff (hc : 0 &lt; c) (hC : 0 &lt; C)
+    (env : DegreeEnvelope (3 + 2 * √2) c C Δ) (hd : ∀ᶠ X in atTop, 1 ≤ d X) :
+    ((fun X =&gt; Δ X (d X)) =O[atTop] (fun X : ℕ =&gt; 1 / (X : ℝ))) ↔
+      ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ X : ℕ in atTop,
+        log (log (X : ℝ)) / log (3 + 2 * √2) - K ≤ (d X : ℝ) :=
+  degree_threshold_iff (by linarith [Real.sqrt_nonneg 2]) hc hC env hd
+
+-- In the full PrimeGain project, polynomial_degree_thresholds
+-- supplies the unconditional result for the prime pairs.
+#check sharp_degree_iff
+#print axioms sharp_degree_iff
+
+end PrimeGain
+</textarea>
+<div class="editrow"><button class="copy" type="button">Копирай</button><button type="button" class="save">Изтегли .lean</button><button type="button" class="reset">Възстанови</button></div><small role="status">Бутонът за Live Lean отваря текущия текст в нов раздел.</small></div></article><article id="Floor"><div class="ref">Следствие 12</div><h2>Брой изключения</h2><div class="math">h = ⌊E⌋</div><p>Проверете защо е нужно E − h &lt; 1. Последните два примера показват какво става точно на границата. Оценката за скоростта тук е хипотеза.</p>
+<div class="actions"><a target="_blank" rel="noopener noreferrer" class="run" href="https://live.lean-lang.org/#project=MathlibDemo&amp;code=import%20Mathlib.Analysis.SpecialFunctions.Log.Basic%0Aimport%20Mathlib.Tactic.Linarith%0A%0A%2F-%20Corollary%2012.%20The%20integer%20argument%20is%20valid%20for%20any%20nonnegative%20error.%0A%20%20%20The%20full%20PrimeGain%20project%20proves%20the%20rate%20for%20k%20%3D%20%28X%2Flog%20X%29g.%20-%2F%0Aopen%20Filter%20Asymptotics%0Anamespace%20FloorTest%0A%0Atheorem%20recover%20%28h%20%3A%20%E2%84%95%29%20%7BE%20%3A%20%E2%84%9D%7D%20%28lo%20%3A%20%28h%3A%E2%84%9D%29%20%E2%89%A4%20E%29%20%28hi%20%3A%20E%20-%20h%20%3C%201%29%20%3A%0A%20%20%20%20%E2%8C%8AE%E2%8C%8B%20%3D%20%28h%3A%E2%84%A4%29%20%3A%3D%20by%0A%20%20apply%20Int.floor_eq_iff.mpr%0A%20%20rw%20%5BInt.cast_natCast%5D%0A%20%20exact%20%E2%9F%A8lo%2C%20by%20linarith%E2%9F%A9%0A%0Atheorem%20recover_eventually%20%28h%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%95%29%20%28E%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%9D%29%0A%20%20%20%20%28lo%20%3A%20%E2%88%80%20X%2C%20%28h%20X%20%3A%20%E2%84%9D%29%20%E2%89%A4%20E%20X%29%0A%20%20%20%20%28rate%20%3A%20%28fun%20X%20%3D%3E%20E%20X%20-%20%28h%20X%20%3A%20%E2%84%9D%29%29%20%3DO%5BatTop%5D%20%28fun%20X%20%3A%20%E2%84%95%20%3D%3E%201%20%2F%20%28X%20%3A%20%E2%84%9D%29%29%29%20%3A%0A%20%20%20%20%E2%88%80%E1%B6%A0%20X%20in%20atTop%2C%20%E2%8C%8AE%20X%E2%8C%8B%20%3D%20%28h%20X%20%3A%20%E2%84%A4%29%20%3A%3D%20by%0A%20%20have%20ht%20%3A%3D%20rate.trans_tendsto%20tendsto_one_div_atTop_nhds_zero_nat%0A%20%20filter_upwards%20%5Bht.eventually%20%28gt_mem_nhds%20%28zero_lt_one%20%3A%20%280%3A%E2%84%9D%29%20%3C%201%29%29%5D%20with%20X%20hx%0A%20%20exact%20recover%20_%20%28lo%20X%29%20hx%0A%0A--%20Model%20experiment.%20Replace%203%20consistently%20by%20any%20natural%20number.%0Aexample%20%3A%20%E2%8C%8A%283%3A%E2%84%9D%29%20%2B%2025%2F1717%E2%8C%8B%20%3D%203%20%3A%3D%20by%0A%20%20exact%20recover%203%20%28by%20norm_num%29%20%28by%20norm_num%29%0A%0A--%20At%20excess%201%20the%20integer%20part%20jumps.%0Aexample%20%3A%20%E2%8C%8A%283%3A%E2%84%9D%29%20%2B%201%E2%8C%8B%20%3D%204%20%3A%3D%20by%0A%20%20exact%20recover%204%20%28by%20norm_num%29%20%28by%20norm_num%29%0A%0A%23print%20axioms%20recover_eventually%0Aend%20FloorTest%0A">Отвори в Live Lean ↗</a><button type="button" class="toggle" hidden aria-expanded="false">Виж кода</button></div>
+<div class="editor" hidden><textarea rows="17" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Lean · Брой изключения">import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Tactic.Linarith
+
+/- Corollary 12. The integer argument is valid for any nonnegative error.
+   The full PrimeGain project proves the rate for k = (X/log X)g. -/
+open Filter Asymptotics
+namespace FloorTest
+
+theorem recover (h : ℕ) {E : ℝ} (lo : (h:ℝ) ≤ E) (hi : E - h &lt; 1) :
+    ⌊E⌋ = (h:ℤ) := by
+  apply Int.floor_eq_iff.mpr
+  rw [Int.cast_natCast]
+  exact ⟨lo, by linarith⟩
+
+theorem recover_eventually (h : ℕ → ℕ) (E : ℕ → ℝ)
+    (lo : ∀ X, (h X : ℝ) ≤ E X)
+    (rate : (fun X =&gt; E X - (h X : ℝ)) =O[atTop] (fun X : ℕ =&gt; 1 / (X : ℝ))) :
+    ∀ᶠ X in atTop, ⌊E X⌋ = (h X : ℤ) := by
+  have ht := rate.trans_tendsto tendsto_one_div_atTop_nhds_zero_nat
+  filter_upwards [ht.eventually (gt_mem_nhds (zero_lt_one : (0:ℝ) &lt; 1))] with X hx
+  exact recover _ (lo X) hx
+
+-- Model experiment. Replace 3 consistently by any natural number.
+example : ⌊(3:ℝ) + 25/1717⌋ = 3 := by
+  exact recover 3 (by norm_num) (by norm_num)
+
+-- At excess 1 the integer part jumps.
+example : ⌊(3:ℝ) + 1⌋ = 4 := by
+  exact recover 4 (by norm_num) (by norm_num)
+
+#print axioms recover_eventually
+end FloorTest
+</textarea>
+<div class="editrow"><button class="copy" type="button">Копирай</button><button type="button" class="save">Изтегли .lean</button><button type="button" class="reset">Възстанови</button></div><small role="status">Бутонът за Live Lean отваря текущия текст в нов раздел.</small></div></article><article id="Rounding"><div class="ref">Следствие 13</div><h2>Закръгляване</h2><div class="math">W ≤ γ − E(k<sub>∗</sub>)</div><p>Проверете формулата за загубата при ортогонален остатък. В числения пример намалете допустимата енергия от 1/50 на 1/100.</p>
+<div class="actions"><a target="_blank" rel="noopener noreferrer" class="run" href="https://live.lean-lang.org/#project=MathlibDemo&amp;code=import%20Mathlib.Analysis.InnerProductSpace.PiL2%0Aimport%20Mathlib.Tactic.Ring%0A%0A%2F-%20%C2%A7%C2%A73%2C%207.2.%20The%20exact%20rounding%20penalty%20in%20any%20linear%20family.%0A%20%20%20The%20optimality%20assumption%20here%20is%20residual%20orthogonality.%20-%2F%0Anoncomputable%20section%0Anamespace%20PrimeGain%0Aopen%20Finset%0A%0Adef%20familyLoss%20%28S%20%3A%20Finset%20%E2%84%95%29%20%28y%20b%20k%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%9D%29%20%3A%20%E2%84%9D%20%3A%3D%0A%20%20%E2%88%91%20i%20%E2%88%88%20S%2C%20%28y%20i%20-%20b%20i%20%2A%20k%20i%29%5E2%0A%0Adef%20familyNormal%20%28S%20%3A%20Finset%20%E2%84%95%29%20%28y%20b%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%9D%29%20%28K%20%3A%20Submodule%20%E2%84%9D%20%28%E2%84%95%20%E2%86%92%20%E2%84%9D%29%29%0A%20%20%20%20%28k%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%9D%29%20%3A%20Prop%20%3A%3D%0A%20%20%E2%88%80%20u%20%E2%88%88%20K%2C%20%E2%88%91%20i%20%E2%88%88%20S%2C%20%28b%20i%20%2A%20u%20i%29%20%2A%20%28y%20i%20-%20b%20i%20%2A%20k%20i%29%20%3D%200%0A%0Atheorem%20family_pythagoras%20%7BS%20%3A%20Finset%20%E2%84%95%7D%20%7By%20b%20k%20u%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%9D%7D%20%7BK%20%3A%20Submodule%20%E2%84%9D%20%28%E2%84%95%20%E2%86%92%20%E2%84%9D%29%7D%0A%20%20%20%20%28hk%20%3A%20k%20%E2%88%88%20K%29%20%28hn%20%3A%20familyNormal%20S%20y%20b%20K%20k%29%20%28hu%20%3A%20u%20%E2%88%88%20K%29%20%3A%0A%20%20%20%20familyLoss%20S%20y%20b%20u%20%3D%20familyLoss%20S%20y%20b%20k%20%2B%20%E2%88%91%20i%20%E2%88%88%20S%2C%20b%20i%20%5E%202%20%2A%20%28u%20i%20-%20k%20i%29%5E2%20%3A%3D%20by%0A%20%20have%20h%20%3A%3D%20hn%20%28u-k%29%20%28K.sub_mem%20hu%20hk%29%0A%20%20unfold%20familyLoss%0A%20%20calc%0A%20%20%20%20_%20%3D%20%28%E2%88%91%20i%20%E2%88%88%20S%2C%20%28y%20i%20-%20b%20i%20%2A%20k%20i%29%5E2%29%20%2B%20%28%E2%88%91%20i%20%E2%88%88%20S%2C%20b%20i%5E2%2A%28u%20i-k%20i%29%5E2%29%20-%0A%20%20%20%20%20%20%20%202%20%2A%20%E2%88%91%20i%20%E2%88%88%20S%2C%20%28b%20i%2A%28u-k%29%20i%29%2A%28y%20i-b%20i%2Ak%20i%29%20%3A%3D%20by%0A%20%20%20%20%20%20rw%20%5Bmul_sum%2C%E2%86%90sum_add_distrib%2C%E2%86%90sum_sub_distrib%5D%0A%20%20%20%20%20%20exact%20sum_congr%20rfl%20fun%20i%20_%20%3D%3E%20by%20simp%20only%20%5BPi.sub_apply%5D%3B%20ring%0A%20%20%20%20_%20%3D%20_%20%3A%3D%20by%20rw%20%5Bh%2Cmul_zero%2Csub_zero%5D%0A%0A%0Atheorem%20rounding_test%20%7BS%20%3A%20Finset%20%E2%84%95%7D%20%7By%20b%20k%20u%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%9D%7D%20%7BK%20%3A%20Submodule%20%E2%84%9D%20%28%E2%84%95%20%E2%86%92%20%E2%84%9D%29%7D%0A%20%20%20%20%28hk%20%3A%20k%20%E2%88%88%20K%29%20%28hn%20%3A%20familyNormal%20S%20y%20b%20K%20k%29%20%28hu%20%3A%20u%20%E2%88%88%20K%29%20%28%CE%B3%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20familyLoss%20S%20y%20b%20u%20%E2%89%A4%20%CE%B3%20%E2%86%94%0A%20%20%20%20%20%20%28%E2%88%91%20i%20%E2%88%88%20S%2C%20b%20i%20%5E%202%20%2A%20%28u%20i%20-%20k%20i%29%5E2%29%20%E2%89%A4%20%CE%B3%20-%20familyLoss%20S%20y%20b%20k%20%3A%3D%20by%0A%20%20rw%20%5Bfamily_pythagoras%20hk%20hn%20hu%2C%20le_sub_iff_add_le%27%5D%0A%0A--%20Try%20changing%20the%20target%201%2F50%20to%201%2F100%20for%20X%20%3D%205.%0Aexample%20%3A%20%2825%3A%E2%84%9D%29%2F1717%20%2B%20%281%2F20%29%5E2%20%E2%89%A4%201%2F50%20%3A%3D%20by%20norm_num%0A%23print%20axioms%20rounding_test%0Aend%20PrimeGain%0A">Отвори в Live Lean ↗</a><button type="button" class="toggle" hidden aria-expanded="false">Виж кода</button></div>
+<div class="editor" hidden><textarea rows="17" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Lean · Закръгляване">import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Tactic.Ring
+
+/- §§3, 7.2. The exact rounding penalty in any linear family.
+   The optimality assumption here is residual orthogonality. -/
+noncomputable section
+namespace PrimeGain
+open Finset
+
+def familyLoss (S : Finset ℕ) (y b k : ℕ → ℝ) : ℝ :=
+  ∑ i ∈ S, (y i - b i * k i)^2
+
+def familyNormal (S : Finset ℕ) (y b : ℕ → ℝ) (K : Submodule ℝ (ℕ → ℝ))
+    (k : ℕ → ℝ) : Prop :=
+  ∀ u ∈ K, ∑ i ∈ S, (b i * u i) * (y i - b i * k i) = 0
+
+theorem family_pythagoras {S : Finset ℕ} {y b k u : ℕ → ℝ} {K : Submodule ℝ (ℕ → ℝ)}
+    (hk : k ∈ K) (hn : familyNormal S y b K k) (hu : u ∈ K) :
+    familyLoss S y b u = familyLoss S y b k + ∑ i ∈ S, b i ^ 2 * (u i - k i)^2 := by
+  have h := hn (u-k) (K.sub_mem hu hk)
+  unfold familyLoss
+  calc
+    _ = (∑ i ∈ S, (y i - b i * k i)^2) + (∑ i ∈ S, b i^2*(u i-k i)^2) -
+        2 * ∑ i ∈ S, (b i*(u-k) i)*(y i-b i*k i) := by
+      rw [mul_sum,←sum_add_distrib,←sum_sub_distrib]
+      exact sum_congr rfl fun i _ =&gt; by simp only [Pi.sub_apply]; ring
+    _ = _ := by rw [h,mul_zero,sub_zero]
+
+
+theorem rounding_test {S : Finset ℕ} {y b k u : ℕ → ℝ} {K : Submodule ℝ (ℕ → ℝ)}
+    (hk : k ∈ K) (hn : familyNormal S y b K k) (hu : u ∈ K) (γ : ℝ) :
+    familyLoss S y b u ≤ γ ↔
+      (∑ i ∈ S, b i ^ 2 * (u i - k i)^2) ≤ γ - familyLoss S y b k := by
+  rw [family_pythagoras hk hn hu, le_sub_iff_add_le&#x27;]
+
+-- Try changing the target 1/50 to 1/100 for X = 5.
+example : (25:ℝ)/1717 + (1/20)^2 ≤ 1/50 := by norm_num
+#print axioms rounding_test
+end PrimeGain
+</textarea>
+<div class="editrow"><button class="copy" type="button">Копирай</button><button type="button" class="save">Изтегли .lean</button><button type="button" class="reset">Възстанови</button></div><small role="status">Бутонът за Live Lean отваря текущия текст в нов раздел.</small></div></article><article id="Robustness"><div class="ref">Следствие 14</div><h2>Матрично смущение</h2><div class="math">‖zzᵀ + R‖₂ ≤ ‖z‖² + ε</div><p>Сменете 1/10 с 99/100 в последния пример. Проверете коя стъпка от доказателството за строго свиване вече не минава.</p>
+<div class="actions"><a target="_blank" rel="noopener noreferrer" class="run" href="https://live.lean-lang.org/#project=MathlibDemo&amp;code=import%20Mathlib.Analysis.InnerProductSpace.PiL2%0A%0A%2F-%20Corollary%2014%20in%20Euclidean%20space%2C%20for%20any%20residual%20vector%20z.%0A%20%20%20In%20the%20full%20project%20primeStep_norm%20identifies%20%E2%80%96z%E2%80%96%C2%B2%20with%20E_X%28k%29.%20-%2F%0Anoncomputable%20section%0Anamespace%20Robustness%0Avariable%20%7B%CE%B9%20%3A%20Type%7D%20%5BFintype%20%CE%B9%5D%0Aabbrev%20V%20%28%CE%B9%20%3A%20Type%29%20%5BFintype%20%CE%B9%5D%20%3A%3D%20EuclideanSpace%20%E2%84%9D%20%CE%B9%0A%0Adef%20step%20%28z%20%3A%20V%20%CE%B9%29%20%3A%20V%20%CE%B9%20%E2%86%92L%5B%E2%84%9D%5D%20V%20%CE%B9%20%3A%3D%0A%20%20%28innerSL%20%E2%84%9D%20z%29.smulRight%20z%0A%0Atheorem%20exact_norm%20%28z%20%3A%20V%20%CE%B9%29%20%3A%20%E2%80%96step%20z%E2%80%96%20%3D%20%E2%80%96z%E2%80%96%20%5E%202%20%3A%3D%20by%0A%20%20rw%20%5Bstep%2C%20ContinuousLinearMap.norm_smulRight_apply%2C%20innerSL_apply_norm%2C%20sq%5D%0A%0Atheorem%20perturbed%20%28z%20%3A%20V%20%CE%B9%29%20%28R%20%3A%20V%20%CE%B9%20%E2%86%92L%5B%E2%84%9D%5D%20V%20%CE%B9%29%0A%20%20%20%20%7B%CE%B5%20%3A%20%E2%84%9D%7D%20%28hR%20%3A%20%E2%80%96R%E2%80%96%20%E2%89%A4%20%CE%B5%29%20%3A%20%E2%80%96step%20z%20%2B%20R%E2%80%96%20%E2%89%A4%20%E2%80%96z%E2%80%96%20%5E%202%20%2B%20%CE%B5%20%3A%3D%0A%20%20%28norm_add_le%20_%20_%29.trans%20%28add_le_add%20%28exact_norm%20z%29.le%20hR%29%0A%0Atheorem%20contracts%20%28z%20%3A%20V%20%CE%B9%29%20%28R%20%3A%20V%20%CE%B9%20%E2%86%92L%5B%E2%84%9D%5D%20V%20%CE%B9%29%0A%20%20%20%20%7B%CE%B5%20%3A%20%E2%84%9D%7D%20%28hR%20%3A%20%E2%80%96R%E2%80%96%20%E2%89%A4%20%CE%B5%29%20%28h%20%3A%20%E2%80%96z%E2%80%96%20%5E%202%20%2B%20%CE%B5%20%3C%201%29%0A%20%20%20%20%28x%20%3A%20V%20%CE%B9%29%20%28hx%20%3A%20x%20%E2%89%A0%200%29%20%3A%20%E2%80%96%28step%20z%20%2B%20R%29%20x%E2%80%96%20%3C%20%E2%80%96x%E2%80%96%20%3A%3D%20by%0A%20%20have%20hn%20%3A%3D%20%28perturbed%20z%20R%20hR%29.trans_lt%20h%0A%20%20exact%20%28%28step%20z%20%2B%20R%29.le_opNorm%20x%29.trans_lt%0A%20%20%20%20%28mul_lt_of_lt_one_left%20%28norm_pos_iff.mpr%20hx%29%20hn%29%0A%0A--%20The%20optimal%20line%20on%20X%20%3D%205%20has%20energy%2025%2F1717.%0A--%20Change%20the%20perturbation%20limit%20from%201%2F10%20to%2099%2F100.%0Aexample%20%28z%20%3A%20V%20%CE%B9%29%20%28hz%20%3A%20%E2%80%96z%E2%80%96%20%5E%202%20%3D%2025%2F1717%29%0A%20%20%20%20%28R%20%3A%20V%20%CE%B9%20%E2%86%92L%5B%E2%84%9D%5D%20V%20%CE%B9%29%20%28hR%20%3A%20%E2%80%96R%E2%80%96%20%E2%89%A4%201%2F10%29%20%28x%20%3A%20V%20%CE%B9%29%20%28hx%20%3A%20x%20%E2%89%A0%200%29%20%3A%0A%20%20%20%20%E2%80%96%28step%20z%20%2B%20R%29%20x%E2%80%96%20%3C%20%E2%80%96x%E2%80%96%20%3A%3D%20by%0A%20%20apply%20contracts%20z%20R%20hR%20_%20x%20hx%0A%20%20rw%20%5Bhz%5D%0A%20%20norm_num%0A%0A%23print%20axioms%20contracts%0Aend%20Robustness%0A">Отвори в Live Lean ↗</a><button type="button" class="toggle" hidden aria-expanded="false">Виж кода</button></div>
+<div class="editor" hidden><textarea rows="17" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Lean · Матрично смущение">import Mathlib.Analysis.InnerProductSpace.PiL2
+
+/- Corollary 14 in Euclidean space, for any residual vector z.
+   In the full project primeStep_norm identifies ‖z‖² with E_X(k). -/
+noncomputable section
+namespace Robustness
+variable {ι : Type} [Fintype ι]
+abbrev V (ι : Type) [Fintype ι] := EuclideanSpace ℝ ι
+
+def step (z : V ι) : V ι →L[ℝ] V ι :=
+  (innerSL ℝ z).smulRight z
+
+theorem exact_norm (z : V ι) : ‖step z‖ = ‖z‖ ^ 2 := by
+  rw [step, ContinuousLinearMap.norm_smulRight_apply, innerSL_apply_norm, sq]
+
+theorem perturbed (z : V ι) (R : V ι →L[ℝ] V ι)
+    {ε : ℝ} (hR : ‖R‖ ≤ ε) : ‖step z + R‖ ≤ ‖z‖ ^ 2 + ε :=
+  (norm_add_le _ _).trans (add_le_add (exact_norm z).le hR)
+
+theorem contracts (z : V ι) (R : V ι →L[ℝ] V ι)
+    {ε : ℝ} (hR : ‖R‖ ≤ ε) (h : ‖z‖ ^ 2 + ε &lt; 1)
+    (x : V ι) (hx : x ≠ 0) : ‖(step z + R) x‖ &lt; ‖x‖ := by
+  have hn := (perturbed z R hR).trans_lt h
+  exact ((step z + R).le_opNorm x).trans_lt
+    (mul_lt_of_lt_one_left (norm_pos_iff.mpr hx) hn)
+
+-- The optimal line on X = 5 has energy 25/1717.
+-- Change the perturbation limit from 1/10 to 99/100.
+example (z : V ι) (hz : ‖z‖ ^ 2 = 25/1717)
+    (R : V ι →L[ℝ] V ι) (hR : ‖R‖ ≤ 1/10) (x : V ι) (hx : x ≠ 0) :
+    ‖(step z + R) x‖ &lt; ‖x‖ := by
+  apply contracts z R hR _ x hx
+  rw [hz]
+  norm_num
+
+#print axioms contracts
+end Robustness
+</textarea>
+<div class="editrow"><button class="copy" type="button">Копирай</button><button type="button" class="save">Изтегли .lean</button><button type="button" class="reset">Възстанови</button></div><small role="status">Бутонът за Live Lean отваря текущия текст в нов раздел.</small></div></article><article id="PumpControl"><div class="ref">Следствие 15</div><h2>Управление на помпата</h2><div class="math">q = (1 + 16ε)/17</div><p>Проверете единствеността на оптималния афинен закон и оценките след n стъпки. В последния пример сменете действителната ефективност 31/20 с 29/20.</p>
+<div class="actions"><a target="_blank" rel="noopener noreferrer" class="run" href="https://live.lean-lang.org/#project=MathlibDemo&amp;code=import%20Mathlib.Analysis.SpecialFunctions.Log.Basic%0Aimport%20Mathlib.Tactic.LinearCombination%0Aimport%20Mathlib.Tactic.FieldSimp%0Aimport%20Mathlib.Tactic.Linarith%0Aimport%20Mathlib.Tactic.Positivity%0Aimport%20Mathlib.Tactic.Ring%0A%0A--%20Corollary%2015.%20Chebyshev%20recurrence%20and%20its%20bound%20on%20%5B-1%2C1%5D.%0Anoncomputable%20section%0Anamespace%20Goldbach.Gain%0A%0Adef%20trimCheb%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%9D%20%E2%86%92%20%E2%84%9D%0A%20%20%7C%200%2C%20_%20%3D%3E%201%0A%20%20%7C%201%2C%20x%20%3D%3E%20x%0A%20%20%7C%20n%2B2%2C%20x%20%3D%3E%202%2Ax%2AtrimCheb%20%28n%2B1%29%20x%20-%20trimCheb%20n%20x%0A%0Atheorem%20trim_cheb_step%20%28n%20%3A%20%E2%84%95%29%20%28x%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20trimCheb%20%28n%2B2%29%20x%20%3D%202%2Ax%2AtrimCheb%20%28n%2B1%29%20x%20-%20trimCheb%20n%20x%20%3A%3D%20by%0A%20%20rw%20%5BtrimCheb%5D%0A%0Atheorem%20trim_cheb_invariant%20%28n%20%3A%20%E2%84%95%29%20%28x%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20%28trimCheb%20%28n%2B1%29%20x%29%5E2%20-%202%2Ax%2AtrimCheb%20n%20x%2AtrimCheb%20%28n%2B1%29%20x%20%2B%0A%20%20%20%20%20%20%28trimCheb%20n%20x%29%5E2%20%3D%201-x%5E2%20%3A%3D%20by%0A%20%20induction%20n%20with%0A%20%20%7C%20zero%20%3D%3E%20rw%20%5BtrimCheb%2CtrimCheb%5D%3B%20ring%0A%20%20%7C%20succ%20n%20ih%20%3D%3E%0A%20%20%20%20rw%20%5Btrim_cheb_step%20n%2C%E2%86%90%20ih%5D%0A%20%20%20%20ring%0A%0Atheorem%20trim_cheb_square%20%28n%20%3A%20%E2%84%95%29%20%28x%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20%28trimCheb%20%28n%2B1%29%20x%20-%20x%2AtrimCheb%20n%20x%29%5E2%20%2B%0A%20%20%20%20%20%20%281-x%5E2%29%2A%28trimCheb%20n%20x%29%5E2%20%3D%201-x%5E2%20%3A%3D%20by%0A%20%20linear_combination%20trim_cheb_invariant%20n%20x%0A%0Atheorem%20trim_cheb_endpoint%20%28n%20%3A%20%E2%84%95%29%20%7Bx%20%3A%20%E2%84%9D%7D%20%28hx%20%3A%20x%5E2%20%3D%201%29%20%3A%0A%20%20%20%20%28trimCheb%20n%20x%29%5E2%20%3D%201%20%3A%3D%20by%0A%20%20induction%20n%20with%0A%20%20%7C%20zero%20%3D%3E%20rw%20%5BtrimCheb%2Cone_pow%5D%0A%20%20%7C%20succ%20n%20ih%20%3D%3E%0A%20%20%20%20have%20h%20%3A%3D%20trim_cheb_square%20n%20x%0A%20%20%20%20rw%20%5Bhx%2Csub_self%2Czero_mul%2Cadd_zero%2Csq_eq_zero_iff%2Csub_eq_zero%5D%20at%20h%0A%20%20%20%20rw%20%5Bh%2Cmul_pow%2Cih%2Chx%2Cmul_one%5D%0A%0Atheorem%20trim_cheb_bound%20%28n%20%3A%20%E2%84%95%29%20%7Bx%20%3A%20%E2%84%9D%7D%20%28hx%20%3A%20%7Cx%7C%20%E2%89%A4%201%29%20%3A%0A%20%20%20%20%7CtrimCheb%20n%20x%7C%20%E2%89%A4%201%20%3A%3D%20by%0A%20%20have%20he%20%3A%3D%20%28sq_le_one_iff%E2%82%80%20%28abs_nonneg%20x%29%29.mpr%20hx%0A%20%20rw%20%5Bsq_abs%5D%20at%20he%0A%20%20rw%20%5B%E2%86%90%20sq_le_one_iff%E2%82%80%20%28abs_nonneg%20_%29%2Csq_abs%5D%0A%20%20rcases%20he.eq_or_lt%20with%20h%20%7C%20h%0A%20%20%C2%B7%20exact%20%28trim_cheb_endpoint%20n%20h%29.le%0A%20%20%C2%B7%20apply%20le_of_mul_le_mul_left%20_%20%28sub_pos.mpr%20h%29%0A%20%20%20%20rw%20%5Bmul_one%5D%0A%20%20%20%20exact%20%28le_add_of_nonneg_left%20%28sq_nonneg%20_%29%29.trans%20%28trim_cheb_square%20n%20x%29.le%0A%0A%0Aend%20Goldbach.Gain%0Aend%0A%0A%2F-%21%20A%20sampled%20tank%20in%20normalized%20deviation%20coordinates%2C%20with%20varying%20pump%0Aeffectiveness%20and%20an%20affine%20gain.%20The%20calibration%20error%20may%20vary%20at%20each%20sample.%20-%2F%0Anoncomputable%20section%0Anamespace%20PrimeGain%0A%0A%2F--%20Volume%20error%20after%20a%20signed%20command%20increment.%20-%2F%0Adef%20pumpStep%20%28effectiveness%20volume%20command%20%3A%20%E2%84%9D%29%20%3A%20%E2%84%9D%20%3A%3D%0A%20%20volume%20%2B%20effectiveness%20%2A%20command%0A%0A%2F--%20Affine%20schedule%20for%20the%20measured%20pump%20effectiveness%2C%20scaled%20to%20%5B1%2C2%5D.%20-%2F%0Adef%20pumpGain%20%28t%20%3A%20%E2%84%9D%29%20%3A%20%E2%84%9D%20%3A%3D%20%2824%20-%208%2At%29%2F17%0A%0A%2F--%20With%20known%20nonzero%20effectiveness%2C%20reciprocal%20feedback%20cancels%20the%20error%20in%20one%20sample.%20-%2F%0Atheorem%20pump_deadbeat%20%7Bt%20%3A%20%E2%84%9D%7D%20%28ht%20%3A%20t%20%E2%89%A0%200%29%20%28x%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20pumpStep%20t%20x%20%28-%281%2Ft%29%2Ax%29%20%3D%200%20%3A%3D%20by%0A%20%20unfold%20pumpStep%0A%20%20field_simp%0A%20%20ring%0A%0A%2F--%20The%20factor%20left%20by%20the%20two-coefficient%20schedule%20is%20the%20normalized%20second%20Chebyshev%20polynomial.%20-%2F%0Atheorem%20pump_chebyshev_residual%20%28t%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%201%20-%20t%2ApumpGain%20t%20%3D%20Goldbach.Gain.trimCheb%202%20%283-2%2At%29%2F17%20%3A%3D%20by%0A%20%20norm_num%20%5BGoldbach.Gain.trimCheb%2C%20pumpGain%5D%0A%20%20ring%0A%0Atheorem%20pump_gain_bound%20%7Bt%20%3A%20%E2%84%9D%7D%20%28ht%20%3A%20t%20%E2%88%88%20Set.Icc%20%281%3A%E2%84%9D%29%202%29%20%3A%0A%20%20%20%20%7CpumpGain%20t%7C%20%E2%89%A4%2016%2F17%20%3A%3D%20by%0A%20%20unfold%20pumpGain%0A%20%20exact%20abs_le.mpr%20%E2%9F%A8by%20linarith%20%5Bht.2%5D%2C%20by%20linarith%20%5Bht.1%5D%E2%9F%A9%0A%0Atheorem%20pump_residual_bound%20%7Bt%20%3A%20%E2%84%9D%7D%20%28ht%20%3A%20t%20%E2%88%88%20Set.Icc%20%281%3A%E2%84%9D%29%202%29%20%3A%0A%20%20%20%20%7C1%20-%20t%2ApumpGain%20t%7C%20%E2%89%A4%201%2F17%20%3A%3D%20by%0A%20%20have%20harg%20%3A%20%7C3-2%2At%7C%20%E2%89%A4%201%20%3A%3D%20abs_le.mpr%20%E2%9F%A8by%20linarith%20%5Bht.2%5D%2C%20by%20linarith%20%5Bht.1%5D%E2%9F%A9%0A%20%20rw%20%5Bpump_chebyshev_residual%2C%20abs_div%2C%20abs_of_pos%20%28by%20norm_num%20%3A%20%280%3A%E2%84%9D%29%3C17%29%5D%0A%20%20exact%20div_le_div_of_nonneg_right%20%28Goldbach.Gain.trim_cheb_bound%202%20harg%29%20%28by%20norm_num%29%0A%0A%2F--%20Evaluating%20the%20quadratic%20residual%20at%20zero%20by%20interpolation%20on%20three%20settings.%20-%2F%0Atheorem%20pump_three_point_identity%20%28a%20b%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20let%20r%20%3A%3D%20fun%20t%20%3A%20%E2%84%9D%20%3D%3E%201%20-%20t%2A%28a%2Bb%2At%29%0A%20%20%20%206%2Ar%201%20-%208%2Ar%20%283%2F2%29%20%2B%203%2Ar%202%20%3D%201%20%3A%3D%20by%0A%20%20dsimp%20only%0A%20%20ring%0A%0A%2F--%20No%20affine%20gain%20improves%20the%20worst-case%20contraction%20factor%2C%20already%20on%20three%20settings.%20-%2F%0Atheorem%20pump_affine_minimax%20%28a%20b%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20%E2%88%83%20t%20%E2%88%88%20Set.Icc%20%281%3A%E2%84%9D%29%202%2C%201%2F17%20%E2%89%A4%20%7C1-t%2A%28a%2Bb%2At%29%7C%20%3A%3D%20by%0A%20%20by_contra%21%20h%0A%20%20have%20h%E2%82%81%20%3A%3D%20%28abs_lt.mp%20%28h%201%20%28by%20norm_num%29%29%29.2%0A%20%20have%20h%E2%82%82%20%3A%3D%20%28abs_lt.mp%20%28h%20%283%2F2%29%20%28by%20norm_num%29%29%29.1%0A%20%20have%20h%E2%82%83%20%3A%3D%20%28abs_lt.mp%20%28h%202%20%28by%20norm_num%29%29%29.2%0A%20%20linarith%20only%20%5Bh%E2%82%81%2C%20h%E2%82%82%2C%20h%E2%82%83%2C%20pump_three_point_identity%20a%20b%5D%0A%0A%2F--%20Extremality%20fixes%20both%20coefficients.%20-%2F%0Atheorem%20pump_affine_unique%20%28a%20b%20%3A%20%E2%84%9D%29%0A%20%20%20%20%28h%20%3A%20%E2%88%80%20t%20%E2%88%88%20Set.Icc%20%281%3A%E2%84%9D%29%202%2C%20%7C1-t%2A%28a%2Bb%2At%29%7C%20%E2%89%A4%201%2F17%29%20%3A%0A%20%20%20%20a%20%3D%2024%2F17%20%E2%88%A7%20b%20%3D%20-8%2F17%20%3A%3D%20by%0A%20%20have%20h%E2%82%81%20%3A%3D%20%28abs_le.mp%20%28h%201%20%28by%20norm_num%29%29%29.2%0A%20%20have%20h%E2%82%82%20%3A%3D%20%28abs_le.mp%20%28h%20%283%2F2%29%20%28by%20norm_num%29%29%29.1%0A%20%20have%20h%E2%82%83%20%3A%3D%20%28abs_le.mp%20%28h%202%20%28by%20norm_num%29%29%29.2%0A%20%20constructor%20%3C%3B%3E%20linarith%0A%0A%2F--%20Error%20in%20the%20measured%20effectiveness%20affects%20the%20residual%20in%20proportion%20to%20the%20stored%20gain.%20-%2F%0Atheorem%20pump_calibration_bound%20%7Bt%20m%20%CE%B5%20%3A%20%E2%84%9D%7D%20%28hm%20%3A%20m%20%E2%88%88%20Set.Icc%20%281%3A%E2%84%9D%29%202%29%0A%20%20%20%20%28he%20%3A%20%7Ct-m%7C%20%E2%89%A4%20%CE%B5%29%20%3A%20%7C1-t%2ApumpGain%20m%7C%20%E2%89%A4%20%281%2B16%2A%CE%B5%29%2F17%20%3A%3D%20by%0A%20%20calc%0A%20%20%20%20%7C1-t%2ApumpGain%20m%7C%20%3D%20%7C%281-m%2ApumpGain%20m%29%20-%20%28t-m%29%2ApumpGain%20m%7C%20%3A%3D%20by%20ring_nf%0A%20%20%20%20_%20%E2%89%A4%20%7C1-m%2ApumpGain%20m%7C%20%2B%20%7C%28t-m%29%2ApumpGain%20m%7C%20%3A%3D%20abs_sub%20_%20_%0A%20%20%20%20_%20%E2%89%A4%201%2F17%20%2B%20%CE%B5%2A%2816%2F17%29%20%3A%3D%20by%0A%20%20%20%20%20%20rw%20%5Babs_mul%5D%0A%20%20%20%20%20%20exact%20add_le_add%20%28pump_residual_bound%20hm%29%0A%20%20%20%20%20%20%20%20%28mul_le_mul%20he%20%28pump_gain_bound%20hm%29%20%28abs_nonneg%20_%29%20%28%28abs_nonneg%20_%29.trans%20he%29%29%0A%20%20%20%20_%20%3D%20_%20%3A%3D%20by%20ring%0A%0A%2F--%20The%20exact%20multiplicative%20recurrence%2C%20including%20a%20possible%20calibration%20error.%20-%2F%0Atheorem%20pump_closed_step%20%28t%20m%20x%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20pumpStep%20t%20x%20%28-pumpGain%20m%2Ax%29%20%3D%20%281-t%2ApumpGain%20m%29%2Ax%20%3A%3D%20by%0A%20%20unfold%20pumpStep%0A%20%20ring%0A%0Atheorem%20pump_exact_step_bound%20%7Bt%20%3A%20%E2%84%9D%7D%20%28ht%20%3A%20t%20%E2%88%88%20Set.Icc%20%281%3A%E2%84%9D%29%202%29%20%28x%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20%7CpumpStep%20t%20x%20%28-pumpGain%20t%2Ax%29%7C%20%E2%89%A4%20%7Cx%7C%2F17%20%3A%3D%20by%0A%20%20rw%20%5Bpump_closed_step%2C%20abs_mul%2C%20div_eq_inv_mul%5D%0A%20%20exact%20mul_le_mul_of_nonneg_right%20%28by%20simpa%20only%20%5Bone_div%5D%20using%20pump_residual_bound%20ht%29%20%28abs_nonneg%20x%29%0A%0Atheorem%20pump_calibrated_step_bound%20%7Bt%20m%20%CE%B5%20%3A%20%E2%84%9D%7D%20%28hm%20%3A%20m%20%E2%88%88%20Set.Icc%20%281%3A%E2%84%9D%29%202%29%0A%20%20%20%20%28he%20%3A%20%7Ct-m%7C%20%E2%89%A4%20%CE%B5%29%20%28x%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20%7CpumpStep%20t%20x%20%28-pumpGain%20m%2Ax%29%7C%20%E2%89%A4%20%28%281%2B16%2A%CE%B5%29%2F17%29%2A%7Cx%7C%20%3A%3D%20by%0A%20%20rw%20%5Bpump_closed_step%2C%20abs_mul%5D%0A%20%20exact%20mul_le_mul_of_nonneg_right%20%28pump_calibration_bound%20hm%20he%29%20%28abs_nonneg%20x%29%0A%0A%2F--%20Below%20unit%20calibration%20error%20the%20bound%20gives%20strict%20contraction.%20-%2F%0Atheorem%20pump_calibrated_contracts%20%7Bt%20m%20%CE%B5%20x%20%3A%20%E2%84%9D%7D%20%28hm%20%3A%20m%20%E2%88%88%20Set.Icc%20%281%3A%E2%84%9D%29%202%29%0A%20%20%20%20%28he%20%3A%20%7Ct-m%7C%20%E2%89%A4%20%CE%B5%29%20%28h%CE%B5%20%3A%20%CE%B5%20%3C%201%29%20%28hx%20%3A%20x%20%E2%89%A0%200%29%20%3A%0A%20%20%20%20%7CpumpStep%20t%20x%20%28-pumpGain%20m%2Ax%29%7C%20%3C%20%7Cx%7C%20%3A%3D%0A%20%20%28pump_calibrated_step_bound%20hm%20he%20x%29.trans_lt%0A%20%20%20%20%28mul_lt_of_lt_one_left%20%28abs_pos.mpr%20hx%29%20%28by%20linarith%29%29%0A%0A%2F--%20A%20time-varying%20input%20gain%20and%20a%20different%20calibration%20error%20at%20each%20sample.%20-%2F%0Atheorem%20pump_calibrated_trajectory%20%7Bt%20m%20x%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%9D%7D%20%7B%CE%B5%20%3A%20%E2%84%9D%7D%0A%20%20%20%20%28hm%20%3A%20%E2%88%80%20n%2C%20m%20n%20%E2%88%88%20Set.Icc%20%281%3A%E2%84%9D%29%202%29%20%28he%20%3A%20%E2%88%80%20n%2C%20%7Ct%20n-m%20n%7C%20%E2%89%A4%20%CE%B5%29%0A%20%20%20%20%28hr%20%3A%20%E2%88%80%20n%2C%20x%20%28n%2B1%29%20%3D%20pumpStep%20%28t%20n%29%20%28x%20n%29%20%28-pumpGain%20%28m%20n%29%2Ax%20n%29%29%20%28n%20%3A%20%E2%84%95%29%20%3A%0A%20%20%20%20%7Cx%20n%7C%20%E2%89%A4%20%28%281%2B16%2A%CE%B5%29%2F17%29%5En%20%2A%20%7Cx%200%7C%20%3A%3D%20by%0A%20%20have%20he%E2%82%80%20%3A%3D%20%28abs_nonneg%20_%29.trans%20%28he%200%29%0A%20%20have%20hc%20%3A%200%20%E2%89%A4%20%281%2B16%2A%CE%B5%29%2F17%20%3A%3D%20by%20positivity%0A%20%20induction%20n%20with%0A%20%20%7C%20zero%20%3D%3E%20simp%0A%20%20%7C%20succ%20n%20ih%20%3D%3E%0A%20%20%20%20rw%20%5Bhr%20n%2C%20pow_succ%27%5D%0A%20%20%20%20exact%20%28pump_calibrated_step_bound%20%28hm%20n%29%20%28he%20n%29%20%28x%20n%29%29.trans%0A%20%20%20%20%20%20%28%28mul_le_mul_of_nonneg_left%20ih%20hc%29.trans_eq%20%28mul_assoc%20_%20_%20_%29.symm%29%0A%0A%2F--%20Uniform%20geometric%20decay%20under%20exact%20measurement%20for%20arbitrary%20sequences%20in%20%5B1%2C2%5D.%20-%2F%0Atheorem%20pump_exact_trajectory%20%7Bt%20x%20%3A%20%E2%84%95%20%E2%86%92%20%E2%84%9D%7D%20%28ht%20%3A%20%E2%88%80%20n%2C%20t%20n%20%E2%88%88%20Set.Icc%20%281%3A%E2%84%9D%29%202%29%0A%20%20%20%20%28hr%20%3A%20%E2%88%80%20n%2C%20x%20%28n%2B1%29%20%3D%20pumpStep%20%28t%20n%29%20%28x%20n%29%20%28-pumpGain%20%28t%20n%29%2Ax%20n%29%29%20%28n%20%3A%20%E2%84%95%29%20%3A%0A%20%20%20%20%7Cx%20n%7C%20%E2%89%A4%20%28%281%3A%E2%84%9D%29%2F17%29%5En%20%2A%20%7Cx%200%7C%20%3A%3D%20by%0A%20%20have%20h%20%3A%3D%20pump_calibrated_trajectory%20%28%CE%B5%3A%3D0%29%20ht%20%28fun%20n%20%3D%3E%20show%20%7Ct%20n-t%20n%7C%20%E2%89%A4%200%20by%20simp%29%20hr%20n%0A%20%20simpa%20only%20%5Bmul_zero%2Cadd_zero%5D%20using%20h%0A%0A%0A--%20Try%20t%20%3D%201%2C%203%2F2%2C%202.%20At%203%2F2%20the%20residual%20changes%20sign.%0Aexample%20%3A%20pumpStep%20%283%2F2%29%2017%20%28-pumpGain%20%283%2F2%29%2A17%29%20%3D%20-1%20%3A%3D%20by%0A%20%20norm_num%20%5BpumpStep%2C%20pumpGain%5D%0A%0A--%20True%20effectiveness%2031%2F20%2C%20measured%203%2F2.%20Error%20at%20most%201%2F20.%0Aexample%20%28x%20%3A%20%E2%84%9D%29%20%3A%0A%20%20%20%20%7CpumpStep%20%2831%2F20%29%20x%20%28-pumpGain%20%283%2F2%29%2Ax%29%7C%20%E2%89%A4%20%28%281%2B16%2A%281%2F20%29%29%2F17%29%2A%7Cx%7C%20%3A%3D%20by%0A%20%20apply%20pump_calibrated_step_bound%20%28%CE%B5%20%3A%3D%201%2F20%29%0A%20%20%C2%B7%20norm_num%0A%20%20%C2%B7%20rw%20%5Babs_le%5D%0A%20%20%20%20norm_num%0A%0A%23print%20axioms%20pump_affine_unique%0A%23print%20axioms%20pump_calibrated_trajectory%0Aend%20PrimeGain%0A">Отвори в Live Lean ↗</a><button type="button" class="toggle" hidden aria-expanded="false">Виж кода</button></div>
+<div class="editor" hidden><textarea rows="17" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Lean · Управление на помпата">import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+
+-- Corollary 15. Chebyshev recurrence and its bound on [-1,1].
+noncomputable section
+namespace Goldbach.Gain
+
+def trimCheb : ℕ → ℝ → ℝ
+  | 0, _ =&gt; 1
+  | 1, x =&gt; x
+  | n+2, x =&gt; 2*x*trimCheb (n+1) x - trimCheb n x
+
+theorem trim_cheb_step (n : ℕ) (x : ℝ) :
+    trimCheb (n+2) x = 2*x*trimCheb (n+1) x - trimCheb n x := by
+  rw [trimCheb]
+
+theorem trim_cheb_invariant (n : ℕ) (x : ℝ) :
+    (trimCheb (n+1) x)^2 - 2*x*trimCheb n x*trimCheb (n+1) x +
+      (trimCheb n x)^2 = 1-x^2 := by
+  induction n with
+  | zero =&gt; rw [trimCheb,trimCheb]; ring
+  | succ n ih =&gt;
+    rw [trim_cheb_step n,← ih]
+    ring
+
+theorem trim_cheb_square (n : ℕ) (x : ℝ) :
+    (trimCheb (n+1) x - x*trimCheb n x)^2 +
+      (1-x^2)*(trimCheb n x)^2 = 1-x^2 := by
+  linear_combination trim_cheb_invariant n x
+
+theorem trim_cheb_endpoint (n : ℕ) {x : ℝ} (hx : x^2 = 1) :
+    (trimCheb n x)^2 = 1 := by
+  induction n with
+  | zero =&gt; rw [trimCheb,one_pow]
+  | succ n ih =&gt;
+    have h := trim_cheb_square n x
+    rw [hx,sub_self,zero_mul,add_zero,sq_eq_zero_iff,sub_eq_zero] at h
+    rw [h,mul_pow,ih,hx,mul_one]
+
+theorem trim_cheb_bound (n : ℕ) {x : ℝ} (hx : |x| ≤ 1) :
+    |trimCheb n x| ≤ 1 := by
+  have he := (sq_le_one_iff₀ (abs_nonneg x)).mpr hx
+  rw [sq_abs] at he
+  rw [← sq_le_one_iff₀ (abs_nonneg _),sq_abs]
+  rcases he.eq_or_lt with h | h
+  · exact (trim_cheb_endpoint n h).le
+  · apply le_of_mul_le_mul_left _ (sub_pos.mpr h)
+    rw [mul_one]
+    exact (le_add_of_nonneg_left (sq_nonneg _)).trans (trim_cheb_square n x).le
+
+
+end Goldbach.Gain
+end
+
+/-! A sampled tank in normalized deviation coordinates, with varying pump
+effectiveness and an affine gain. The calibration error may vary at each sample. -/
+noncomputable section
+namespace PrimeGain
+
+/-- Volume error after a signed command increment. -/
+def pumpStep (effectiveness volume command : ℝ) : ℝ :=
+  volume + effectiveness * command
+
+/-- Affine schedule for the measured pump effectiveness, scaled to [1,2]. -/
+def pumpGain (t : ℝ) : ℝ := (24 - 8*t)/17
+
+/-- With known nonzero effectiveness, reciprocal feedback cancels the error in one sample. -/
+theorem pump_deadbeat {t : ℝ} (ht : t ≠ 0) (x : ℝ) :
+    pumpStep t x (-(1/t)*x) = 0 := by
+  unfold pumpStep
+  field_simp
+  ring
+
+/-- The factor left by the two-coefficient schedule is the normalized second Chebyshev polynomial. -/
+theorem pump_chebyshev_residual (t : ℝ) :
+    1 - t*pumpGain t = Goldbach.Gain.trimCheb 2 (3-2*t)/17 := by
+  norm_num [Goldbach.Gain.trimCheb, pumpGain]
+  ring
+
+theorem pump_gain_bound {t : ℝ} (ht : t ∈ Set.Icc (1:ℝ) 2) :
+    |pumpGain t| ≤ 16/17 := by
+  unfold pumpGain
+  exact abs_le.mpr ⟨by linarith [ht.2], by linarith [ht.1]⟩
+
+theorem pump_residual_bound {t : ℝ} (ht : t ∈ Set.Icc (1:ℝ) 2) :
+    |1 - t*pumpGain t| ≤ 1/17 := by
+  have harg : |3-2*t| ≤ 1 := abs_le.mpr ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  rw [pump_chebyshev_residual, abs_div, abs_of_pos (by norm_num : (0:ℝ)&lt;17)]
+  exact div_le_div_of_nonneg_right (Goldbach.Gain.trim_cheb_bound 2 harg) (by norm_num)
+
+/-- Evaluating the quadratic residual at zero by interpolation on three settings. -/
+theorem pump_three_point_identity (a b : ℝ) :
+    let r := fun t : ℝ =&gt; 1 - t*(a+b*t)
+    6*r 1 - 8*r (3/2) + 3*r 2 = 1 := by
+  dsimp only
+  ring
+
+/-- No affine gain improves the worst-case contraction factor, already on three settings. -/
+theorem pump_affine_minimax (a b : ℝ) :
+    ∃ t ∈ Set.Icc (1:ℝ) 2, 1/17 ≤ |1-t*(a+b*t)| := by
+  by_contra! h
+  have h₁ := (abs_lt.mp (h 1 (by norm_num))).2
+  have h₂ := (abs_lt.mp (h (3/2) (by norm_num))).1
+  have h₃ := (abs_lt.mp (h 2 (by norm_num))).2
+  linarith only [h₁, h₂, h₃, pump_three_point_identity a b]
+
+/-- Extremality fixes both coefficients. -/
+theorem pump_affine_unique (a b : ℝ)
+    (h : ∀ t ∈ Set.Icc (1:ℝ) 2, |1-t*(a+b*t)| ≤ 1/17) :
+    a = 24/17 ∧ b = -8/17 := by
+  have h₁ := (abs_le.mp (h 1 (by norm_num))).2
+  have h₂ := (abs_le.mp (h (3/2) (by norm_num))).1
+  have h₃ := (abs_le.mp (h 2 (by norm_num))).2
+  constructor &lt;;&gt; linarith
+
+/-- Error in the measured effectiveness affects the residual in proportion to the stored gain. -/
+theorem pump_calibration_bound {t m ε : ℝ} (hm : m ∈ Set.Icc (1:ℝ) 2)
+    (he : |t-m| ≤ ε) : |1-t*pumpGain m| ≤ (1+16*ε)/17 := by
+  calc
+    |1-t*pumpGain m| = |(1-m*pumpGain m) - (t-m)*pumpGain m| := by ring_nf
+    _ ≤ |1-m*pumpGain m| + |(t-m)*pumpGain m| := abs_sub _ _
+    _ ≤ 1/17 + ε*(16/17) := by
+      rw [abs_mul]
+      exact add_le_add (pump_residual_bound hm)
+        (mul_le_mul he (pump_gain_bound hm) (abs_nonneg _) ((abs_nonneg _).trans he))
+    _ = _ := by ring
+
+/-- The exact multiplicative recurrence, including a possible calibration error. -/
+theorem pump_closed_step (t m x : ℝ) :
+    pumpStep t x (-pumpGain m*x) = (1-t*pumpGain m)*x := by
+  unfold pumpStep
+  ring
+
+theorem pump_exact_step_bound {t : ℝ} (ht : t ∈ Set.Icc (1:ℝ) 2) (x : ℝ) :
+    |pumpStep t x (-pumpGain t*x)| ≤ |x|/17 := by
+  rw [pump_closed_step, abs_mul, div_eq_inv_mul]
+  exact mul_le_mul_of_nonneg_right (by simpa only [one_div] using pump_residual_bound ht) (abs_nonneg x)
+
+theorem pump_calibrated_step_bound {t m ε : ℝ} (hm : m ∈ Set.Icc (1:ℝ) 2)
+    (he : |t-m| ≤ ε) (x : ℝ) :
+    |pumpStep t x (-pumpGain m*x)| ≤ ((1+16*ε)/17)*|x| := by
+  rw [pump_closed_step, abs_mul]
+  exact mul_le_mul_of_nonneg_right (pump_calibration_bound hm he) (abs_nonneg x)
+
+/-- Below unit calibration error the bound gives strict contraction. -/
+theorem pump_calibrated_contracts {t m ε x : ℝ} (hm : m ∈ Set.Icc (1:ℝ) 2)
+    (he : |t-m| ≤ ε) (hε : ε &lt; 1) (hx : x ≠ 0) :
+    |pumpStep t x (-pumpGain m*x)| &lt; |x| :=
+  (pump_calibrated_step_bound hm he x).trans_lt
+    (mul_lt_of_lt_one_left (abs_pos.mpr hx) (by linarith))
+
+/-- A time-varying input gain and a different calibration error at each sample. -/
+theorem pump_calibrated_trajectory {t m x : ℕ → ℝ} {ε : ℝ}
+    (hm : ∀ n, m n ∈ Set.Icc (1:ℝ) 2) (he : ∀ n, |t n-m n| ≤ ε)
+    (hr : ∀ n, x (n+1) = pumpStep (t n) (x n) (-pumpGain (m n)*x n)) (n : ℕ) :
+    |x n| ≤ ((1+16*ε)/17)^n * |x 0| := by
+  have he₀ := (abs_nonneg _).trans (he 0)
+  have hc : 0 ≤ (1+16*ε)/17 := by positivity
+  induction n with
+  | zero =&gt; simp
+  | succ n ih =&gt;
+    rw [hr n, pow_succ&#x27;]
+    exact (pump_calibrated_step_bound (hm n) (he n) (x n)).trans
+      ((mul_le_mul_of_nonneg_left ih hc).trans_eq (mul_assoc _ _ _).symm)
+
+/-- Uniform geometric decay under exact measurement for arbitrary sequences in [1,2]. -/
+theorem pump_exact_trajectory {t x : ℕ → ℝ} (ht : ∀ n, t n ∈ Set.Icc (1:ℝ) 2)
+    (hr : ∀ n, x (n+1) = pumpStep (t n) (x n) (-pumpGain (t n)*x n)) (n : ℕ) :
+    |x n| ≤ ((1:ℝ)/17)^n * |x 0| := by
+  have h := pump_calibrated_trajectory (ε:=0) ht (fun n =&gt; show |t n-t n| ≤ 0 by simp) hr n
+  simpa only [mul_zero,add_zero] using h
+
+
+-- Try t = 1, 3/2, 2. At 3/2 the residual changes sign.
+example : pumpStep (3/2) 17 (-pumpGain (3/2)*17) = -1 := by
+  norm_num [pumpStep, pumpGain]
+
+-- True effectiveness 31/20, measured 3/2. Error at most 1/20.
+example (x : ℝ) :
+    |pumpStep (31/20) x (-pumpGain (3/2)*x)| ≤ ((1+16*(1/20))/17)*|x| := by
+  apply pump_calibrated_step_bound (ε := 1/20)
+  · norm_num
+  · rw [abs_le]
+    norm_num
+
+#print axioms pump_affine_unique
+#print axioms pump_calibrated_trajectory
+end PrimeGain
+</textarea>
+<div class="editrow"><button class="copy" type="button">Копирай</button><button type="button" class="save">Изтегли .lean</button><button type="button" class="reset">Възстанови</button></div><small role="status">Бутонът за Live Lean отваря текущия текст в нов раздел.</small></div></article></div>
+<section><h2>Проверка на всичките 17 резултата</h2><p>В пълния архив отворете папката <code>PrimeGainLive</code> във VS Code с разширението Lean 4. Следвайте стъпките в <code>README.md</code> и отворете <code>StartHere.lean</code>. Поставете курсора върху име след <code>#check</code> и натиснете F12 за доказателството.</p>
+<small>Пълният проект и деветте примера са проверени с Lean 4.19. Онлайн редакторът използва собствена версия на Mathlib. При отваряне в Live Lean избраният код се изпраща на сървъра за проверка.</small></section></main>
+<script>
+function choices(select,values,current) {
+ select.replaceChildren(...values.map(v=>new Option(String(v),String(v),v===current,v===current)));
+}
+function range(from,until){return Array.from({length:until-from},(_,i)=>from+i)}
+function prime(n){
+ if(n<2) return false;
+ for(let p=2;p*p<=n;p++)if(n%p===0)return false;
+ return true;
+}
+function compare(X,i) {
+ const summands=range(2,2*i).filter(p=>prime(p)&&prime(2*i-p));
+ function total(rows) {
+  const values=rows.map(j=>[j,summands.filter(p=>prime(2*j-p))]);
+  const sum=values.reduce((a,[j,ps])=>a+ps.length,0);
+  const html='<ul>'+values.map(([j,ps])=>'<li>j = '+j+' · '+(ps.join(', ')||'няма общи събираеми')+' ('+ps.length+')</li>').join('')+'</ul>';
+  return [sum,html];
+ }
+ const [past,pastList]=total(range(3,i)), [block,blockList]=total(range(X,2*X).filter(j=>!prime(j)&&j!==i));
+ const pairs=summands.filter(p=>p<i).map(p=>p+' + '+(2*i-p));
+ const intro=(pairs.length?(2*i)+' = '+pairs.join(' = '):'Няма представяне')+'. В скоби е броят на общите събираеми за всеки ред.';
+ return [past,block,intro+'<div><b>По-ранни редове · общо '+past+'</b>'+pastList+'</div><div><b>В блока · общо '+block+'</b>'+blockList+'</div>'];
+}
+for(const card of document.querySelectorAll('article')){
+ const pick=(selector)=>card.querySelector(selector);
+ const input=pick('textarea'), start=input.value, toggle=pick('.toggle'), editor=pick('.editor'), run=pick('.run'), note=pick('small');
+ const refresh=()=>{run.href='https://live.lean-lang.org/#project=MathlibDemo&code='+encodeURIComponent(input.value)};
+ const widget=pick('.experiment');
+ const unlock=()=>{if(widget){pick('details').hidden=false;widget.querySelectorAll('select').forEach(el=>el.disabled=false)}};
+ let restart=()=>{};
+ if(widget) {
+  const output=pick('output.value')||pick('output');
+  widget.hidden=false;
+  const apply=(code,msg)=>{
+    input.value=code;
+    output.textContent=msg;
+    refresh();
+    note.textContent='Менюто променя изчисленията с #eval. Доказателствата под тях остават същите.';
+  };
+  if(card.id==='PastRows'){
+   const xs=pick('select[name=block]'), rows=pick('select[name=index]');
+   const update=()=>{
+    const X=Number(xs.value),i=Number(rows.value),[T,B,explanation]=compare(X,i);
+    pick('.explain').innerHTML=explanation;
+    pick('.explain').scrollTop=0;
+    let code=start;
+    if(X!==5 || i!==8){
+     const newlines=[
+      '#eval summands '+i,
+      '#eval overlaps '+i+' (earlier '+i+')',
+      '#eval overlaps '+i+' (block '+X+' '+i+')',
+      '#eval byPairs '+i+'   -- '+T,
+      '#eval compareRows '+X+' '+i+'   -- ('+T+', '+B+')'
+     ];
+     code=start.slice(0,start.indexOf('#eval summands')) + newlines.join(String.fromCharCode(10))
+       + String.fromCharCode(10,10) + start.slice(start.indexOf('set_option maxHeartbeats'));
+    }
+    apply(code,'2i = '+(2*i)+' · T('+i+') = '+T+' · Bᵢ = '+B);
+   };
+   const updateX=(wanted)=>{
+    const X=Number(xs.value), possible=range(X,2*X).filter(i=>!prime(i));
+    choices(rows,possible,possible.includes(wanted)?wanted:possible[0]);
+    update();
+   };
+   restart=()=>{choices(xs,range(5,21),5);updateX(8)};
+   xs.onchange=()=>updateX(Number(rows.value));
+   rows.onchange=update;
+  } else if(card.id==='Reversal'){
+   const ts=pick('select[name=point]'), laws=pick('select[name=law]'), ratio=pick('output.ratio');
+   const values=['1','5/4','3/2','7/4','2'];
+   const update=()=>{
+    const t=ts.value;
+    const pos=values.indexOf(t);
+    const linear=['2','5/2','3','7/2','4'][pos];
+    const g=['4','39/10','11/3','47/14','3'][pos];
+    let code=(t==='3/2')?start:start.replace(/^#eval gain .*$/m,'#eval gain ('+t+')   -- '+g);
+    const line=laws.value==='line';
+    if(line)code=code.replace(/^#eval ratioAtFive .*$/m,'#eval ratioAtFive .line   -- 9/25');
+    ratio.textContent=line?'R₁(5) = 9/25 < 1 · По-малка грешка при сравнение с по-ранните редове.':'R₀(5) = 1786/1717 > 1 · По-малка грешка при сравнение в блока.';
+    apply(code,'t = '+t+' · По-ранни редове 2t = '+linear+' · Блок g(t) = '+g);
+   };
+   restart=()=>{laws.value='constant';choices(ts,values,'3/2');update()};
+   laws.onchange=update;
+   ts.onchange=update;
+  } else {
+   const cs=pick('select[name=constant]');
+   const update=()=>{
+    const c=Number(cs.value), num=1+3*(c-3)**2;
+    const code=(c===3)?start:start.replace(/^#eval scaled .*$/m,'#eval scaled '+c+'    -- '+num+'/27');
+    apply(code,'При c = '+c+' грешката е '+num+'/27.');
+   };
+   restart=()=>{choices(cs,range(0,7),3);update()};
+   cs.onchange=update;
+  }
+  restart();
+ }
+ toggle.hidden=false;
+ toggle.onclick=()=>{
+  editor.hidden=!editor.hidden;
+  card.classList.toggle('expanded',!editor.hidden);
+  toggle.textContent=editor.hidden?'Виж кода':'Скрий кода';
+  toggle.setAttribute('aria-expanded',String(!editor.hidden));
+  if(!editor.hidden)card.scrollIntoView({block:'start'});
+ };
+ input.oninput=()=>{
+  if(widget){
+   widget.querySelectorAll('select').forEach(el=>el.disabled=true);
+   pick('details').hidden=true;
+   if(pick('output.value'))pick('output.value').textContent='';
+   pick('output').textContent='Кодът е редактиран. За избор от менюто натиснете „Възстанови“.';
+  }
+  refresh();note.textContent='При отваряне в Live Lean ще се провери редактираният текст.'};
+ pick('.copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(input.value);note.textContent='Кодът е копиран.'}
+  catch{input.focus();input.select();note.textContent='Текстът е избран. Използвайте командата за копиране.'}
+ };
+ pick('.reset').onclick=()=>{unlock();restart();input.value=start;input.scrollTop=0;refresh();note.textContent='Възстановен е първоначалният код.'};
+ pick('.save').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([input.value],{type:'text/plain;charset=utf-8'}));
+  a.download=card.id+'.lean';
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+ };
+}
+</script><script src="./zenodo.js"></script>
+<script>
+(() => {
+  let value = String(window.ZENODO_URL || '').trim().replace(/^doi:\s*/i, '');
+  if (/^10\.5281\/zenodo\.\d+$/i.test(value)) value = 'https://doi.org/' + value;
+  let url;
+  try { url = new URL(value); } catch { return; }
+  const record = /^(www\.)?zenodo\.org$/i.test(url.hostname) && /^\/records?\/\d+\/?$/i.test(url.pathname);
+  const doi = /^(dx\.)?doi\.org$/i.test(url.hostname) && /^\/10\.5281\/zenodo\.\d+\/?$/i.test(url.pathname);
+  if (!(record || doi) || url.protocol !== 'https:' || url.username || url.password || url.port) return;
+  document.querySelectorAll('[data-zenodo]').forEach(a => {
+    a.href = url.origin + url.pathname;
+    a.hidden = false;
+  });
+})();
+</script></body></html>
